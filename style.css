@@ -128,3 +128,17 @@ dialog{border:1px solid var(--line);border-radius:20px;background:var(--white);c
 .demobanner{background:#193e35;color:#fff;text-align:center;padding:8px 12px;font:600 13px system-ui,sans-serif}
 
 @media(min-width:901px){.metrics.overview-sales{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Product-by-customer prices remain a scrollable table on small screens. */
+.matrixnote{margin:0 0 12px}
+.pricematrix-scroll{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:10px}
+.pricematrix{border-collapse:separate;border-spacing:0;width:100%;text-align:left;font-size:14px;white-space:nowrap}
+.pricematrix th,.pricematrix td{padding:11px 15px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.pricematrix thead th{background:var(--sage);color:var(--ink);font-weight:700}
+.pricematrix tbody th{background:var(--white);font-weight:650;color:var(--ink)}
+.pricematrix th:first-child{position:sticky;left:0;z-index:1}
+.pricematrix thead th:first-child{z-index:2}
+.pricematrix small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+.pricematrix td{font-variant-numeric:tabular-nums}
+.pricematrix tr:last-child>*{border-bottom:0}
+.matrixmissing{color:var(--muted);font-size:12px}

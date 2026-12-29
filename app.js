@@ -105,17 +105,42 @@ function customersView(){
   btn('Archive customer','manageAction',JSON.stringify({kind:'customers',id:c.id,action:'archive'}))+
   btn('Delete customer','manageAction',JSON.stringify({kind:'customers',id:c.id,action:'delete'}),'danger'):'';
  return heading('Customer accounts','Individual pricing, balances and repeat ordering patterns.',btn('Add customer','master','customers','primary')+accountActions)+
- '<section class="recordtoolbar" aria-label="Select customer">'+selector+'<p class="muted small">Customer actions apply to the selected account.</p></section>'+
+ '<section class="recordtoolbar" aria-label="Select customer">'+selector+'<p class="muted small">'+(c?.phone?'Phone '+esc(c.phone):'No phone recorded')+'</p></section>'+
  metrics([['Account',c?.name||'—','Selected customer'],['Invoiced',gb(sum(inv,'total')),'Including applicable VAT'],['Outstanding',gb(sum(inv,'balance')),'Across open invoices'],['Follow-ups',fs.filter(f=>['Overdue','Due soon','Due now'].includes(f.state)).length,'Due or approaching']])+
  panel('Individual product prices',table(['Product','Latest unit cost','Pricing rule','Suggested price','Unit profit',''],prices),'Customer pricing')+
  panel('Product frequency',forecastTable(fs),'Order patterns',btn('Log order history','history',customer))+
  panel('Order history',table(['Date','Product','Quantity','Source',''],state.history.filter(h=>h.customer===customer).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).map(h=>[datefmt(h.date),esc(nameP(h.product)),h.qty,h.source.startsWith('order:')?'Sales order':'Historical',h.source.startsWith('order:')?'—':'<div class="actions">'+btn('Correct','correctHistory',h.id)+btn('Delete','deleteHistory',h.id)+'</div>'])),'Customer activity')+
  panel('Customer invoices',invoiceTable(inv),'Account ledger');
 }
-function priceFor(r,cost){if(!r||(!cost&&r.method!=='fixed'))return null;return r.method==='fixed'?r.value:r.method==='markup'?Math.round(cost*(10000+r.value)/10000):Math.round(cost*10000/(10000-r.value))}
+function priceFor(r,cost,hasCost=!!cost){if(!r||(!hasCost&&r.method!=='fixed'))return null;return r.method==='fixed'?r.value:r.method==='markup'?Math.round(cost*(10000+r.value)/10000):Math.round(cost*10000/(10000-r.value))}
 function productsView(){let arr=state.products.filter(p=>(p.id+' '+p.name+' '+p.category).toLowerCase().includes(search.toLowerCase()));return heading('Product catalogue','Products, units and stock thresholds.',btn('Add product','master','products','primary')+btn('Record incoming batch','incomingBatch'))+panel('Products',searchBox('Search products')+table(['ID','Product','Category','Unit','Available','Incoming','Latest cost',''],arr.map(p=>[esc(p.id),esc(p.name),esc(p.category),esc(p.unit),p.available,p.incoming,gb(p.cost),'<div class="actions">'+btn('Edit','editMaster','products:'+p.id)+btn('Incoming batch','incomingBatch',p.id)+'</div>'])))}
 function searchBox(placeholder){return '<div class="filters"><input id="search" aria-label="'+esc(placeholder)+'" placeholder="'+esc(placeholder)+'" value="'+esc(search)+'"></div>'}
-function pricingView(){return heading('Product pricing','Review customer-specific prices and current batch costs.',btn('Edit customer price','openPrice','','primary'))+panel('Pricing rules',table(['Customer','Product','Cost','Rule','Selling price',''],state.prices.filter(r=>(nameC(r.customer)+' '+nameP(r.product)).toLowerCase().includes(search.toLowerCase())).map(r=>{let p=by(state.products,r.product);return [esc(nameC(r.customer)),esc(p.name),gb(p.cost),esc(r.method==='fixed'?'Fixed':r.method+' '+r.value/100+'%'),gb(priceFor(r,p.cost)),btn('Edit','priceFull',r.customer+':'+r.product)]})).replace('<div class="tablewrap">',searchBox('Search pricing')+'<div class="tablewrap">'),'Price register')}
+function priceMatrix(){
+ let customers=state.customers.filter(c=>!c.archived),query=search.trim().toLowerCase();
+ let matchingCustomers=customers.filter(c=>c.name.toLowerCase().includes(query));
+ if(query&&matchingCustomers.length)customers=matchingCustomers;
+ let products=state.products.filter(p=>!p.archived&&((query&&matchingCustomers.length)||[p.id,p.name].join(' ').toLowerCase().includes(query)));
+ if(!customers.length||!products.length)return '<p class="empty">No matching active products or customers.</p>';
+ let rules=new Map(state.prices.map(r=>[r.customer+'|'+r.product,r]));
+ let costProducts=new Set(state.batches.map(b=>b.product));
+ return '<div class="pricematrix-scroll" role="region" aria-label="Product by customer prices, scroll horizontally for more customers" tabindex="0"><table class="pricematrix"><thead><tr><th scope="col">Product</th>'+
+ customers.map(c=>'<th scope="col">'+esc(c.name)+'</th>').join('')+'</tr></thead><tbody>'+
+ products.map(p=>'<tr><th scope="row">'+esc(p.name)+'<small>'+esc(p.id)+'</small></th>'+
+ customers.map(c=>{let r=rules.get(c.id+'|'+p.id),v=priceFor(r,p.cost,costProducts.has(p.id));return '<td>'+(v===null?'<span class="matrixmissing">'+(r?'Cost needed':'Not set')+'</span>':gb(v))+'</td>'}).join('')+'</tr>').join('')+
+ '</tbody></table></div>';
+}
+function pricingView(){
+ let query=search.trim().toLowerCase();
+ let rows=state.prices.filter(r=>(nameC(r.customer)+' '+nameP(r.product)).toLowerCase().includes(query)).map(r=>{
+  let p=by(state.products,r.product);if(!p)return [];
+  let v=priceFor(r,p.cost,state.batches.some(b=>b.product===p.id));
+  return [esc(nameC(r.customer)),esc(p.name),gb(p.cost),esc(r.method==='fixed'?'Fixed':r.method+' '+r.value/100+'%'),v===null?'Cost needed':gb(v),btn('Edit','priceFull',r.customer+':'+r.product)];
+ }).filter(r=>r.length);
+ return heading('Product pricing','Review customer-specific prices and current batch costs.',btn('Edit customer price','openPrice','','primary'))+
+ searchBox('Search products or customers')+
+ panel('Product by customer', '<p class="muted small matrixnote">Read-only prices per unit in GBP. Calculated rules use the latest recorded batch cost. Sales orders use allocated batch costs.</p>'+priceMatrix(),'Price comparison')+
+ panel('Pricing rules',table(['Customer','Product','Cost','Rule','Selling price',''],rows),'Price register');
+}
 function purchaseOrdersView(){
  let orders=state.purchaseOrders.slice().reverse();
  return heading('Supplier purchase orders','Build and track purchase orders locally. Supplier invoices can be linked when received.',btn('New purchase order','newPO','','primary'))+
@@ -155,7 +180,7 @@ const importKinds=[['products','Products'],['customers','Customers'],['suppliers
 let importDraft={kind:'products',csv:'',replace:false,preview:null,result:null};
 const importHelp={
  products:'Required: id, name. Optional: category, unit, minimum, safety.',
- customers:'Required: name. Optional: email, address, terms (days).',
+ customers:'Required: name. Optional: email, address, terms (days), phone.',
  suppliers:'Required: name. Optional: email, lead_days, minimum.',
  prices:'Use existing customer and product IDs. Method is fixed, markup or margin. Value is GBP for fixed prices or a percentage for markup and margin.',
  history:'Use existing customer and product IDs, dates in YYYY-MM-DD and whole-number quantities.'
@@ -246,7 +271,7 @@ function settingsView(){let v=Object.fromEntries(state.settings.map(x=>[x.key,x.
 function masterForm(kind,id){
  let record=id!==undefined&&id!==''?by(state[kind],id):null,r=record||{};
  let fields=kind==='products'?field('Product ID','id','text',r.id||'',record?'readonly':'required')+field('Product name','name','text',r.name||'','required')+field('Category','category','text',r.category||'')+field('Unit / pack size','unit','text',r.unit||'unit','required')+num('Minimum stock','minimum',r.minimum||0)+num('Safety stock','safety',r.safety||0):
- kind==='customers'?field('Business name','name','text',r.name||'','required')+field('Email','email','email',r.email||'')+field('Billing address','address','text',r.address||'')+num('Payment terms (days)','terms',r.terms??30):
+ kind==='customers'?field('Business name','name','text',r.name||'','required')+field('Email','email','email',r.email||'')+field('Phone','phone','tel',r.phone||'','maxlength="40" autocomplete="tel"')+field('Billing address','address','text',r.address||'')+num('Payment terms (days)','terms',r.terms??30):
  field('Supplier name','name','text',r.name||'','required')+field('Email','email','email',r.email||'')+num('Lead time (days)','lead',r.lead??42)+num('Minimum order units','minimum',r.minimum||0);
  modal((record?'Edit ':'Add ')+({products:'product',customers:'customer',suppliers:'supplier'}[kind]),grid(fields),async v=>{
  for(let k of ['minimum','safety','terms','lead'])if(k in v)v[k]=Number(v[k]);if(record)v.editId=record.id;await api(kind,v);

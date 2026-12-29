@@ -4,6 +4,7 @@ const fail=m=>{throw new InputError(m)};
 export const integer=(v,n,min=0,max=1000000000)=>{if(!Number.isSafeInteger(v)||v<min||v>max)fail(n+' must be a whole number between '+min+' and '+max);return v};
 const str=(v,n,max=200)=>{if(typeof v!=='string'||!v.trim()||v.length>max)fail(n+' is required');return v.trim()};
 const optional=(v,max=500)=>typeof v==='string'?v.trim().slice(0,max):'';
+const phoneText=v=>{if(v===undefined||v===null||v==='')return '';if(typeof v!=='string'||v.trim().length>40)fail('Phone must be text up to 40 characters');return v.trim()};
 const date=(v,n='Date')=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)fail(n+' must be a valid date');return v};
 const get=(db,table,id)=>db.prepare('SELECT * FROM '+table+' WHERE id=?').get(id)||fail('Record not found: '+table);
 export function isArchived(db,kind,id){
@@ -43,13 +44,14 @@ export function manageRecord(db,v){
 export function master(db,kind,v){
  const specs={
  products:{fields:['id','name','category','unit','minimum','safety'],values:()=>[str(v.id,'Product ID',30),str(v.name,'Name'),optional(v.category),str(v.unit||'unit','Unit'),integer(v.minimum??0,'Minimum'),integer(v.safety??0,'Safety')]},
- customers:{fields:['name','email','address','terms'],values:()=>[str(v.name,'Name'),optional(v.email),optional(v.address,1000),integer(v.terms??30,'Terms',0,365)]},
+ customers:{fields:['name','email','address','terms','phone'],values:()=>[str(v.name,'Name'),optional(v.email),optional(v.address,1000),integer(v.terms??30,'Terms',0,365),phoneText(v.phone)]},
  suppliers:{fields:['name','email','lead','minimum'],values:()=>[str(v.name,'Name'),optional(v.email),integer(v.lead??42,'Lead time',0,730),integer(v.minimum??0,'Minimum')]}
  };
  let spec=specs[kind];if(!spec)fail('Unknown record type');
  let vals=spec.values(),id=v.editId;
  return transaction(db,()=>{
  let before=id!==undefined?get(db,kind,id):null;
+ if(kind==='customers'&&before&&v.phone===undefined)vals[4]=before.phone;
  if(id!==undefined){let fields=spec.fields.filter(f=>f!=='id');let values=spec.fields[0]==='id'?vals.slice(1):vals;db.prepare('UPDATE '+kind+' SET '+fields.map(f=>f+'=?').join(',')+' WHERE id=?').run(...values,id)}
  else {let r=db.prepare('INSERT INTO '+kind+'('+spec.fields.join(',')+') VALUES('+vals.map(()=>'?').join(',')+')').run(...vals);id=kind==='products'?vals[0]:Number(r.lastInsertRowid)}
  audit(db,'master.'+kind,{id,before,after:get(db,kind,id)});return {id};

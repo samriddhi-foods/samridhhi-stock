@@ -1,9 +1,9 @@
 import {parseCSV} from './documents.js';
-import {InputError,master,priceRule,history,isArchived} from './domain.js';
+import {InputError,master,priceRule,history,isArchived} from './domain.js?v=3';
 import {audit,transaction} from './db.js';
 export const templates={
  products:['id','name','category','unit','minimum','safety'],
- customers:['name','email','address','terms'],
+ customers:['name','email','address','terms','phone'],
  suppliers:['name','email','lead_days','minimum'],
  prices:['customer_id','product_id','method','value'],
  history:['customer_id','product_id','date','quantity']
@@ -45,7 +45,7 @@ function processRows(db,v){
     // optional text or use the normal numeric default.
     let old=existing||{},editId=existing?.id;
     if(kind==='products')master(db,kind,{editId,id:old.id||r.id,name:r.name||old.name,category:r.category??old.category,unit:r.unit??old.unit??'unit',minimum:whole(r.minimum??String(old.minimum??''),'Minimum'),safety:whole(r.safety??String(old.safety??''),'Safety')});
-    else if(kind==='customers')master(db,kind,{editId,name:r.name,email:r.email??old.email,address:r.address??old.address,terms:whole(r.terms??String(old.terms??''),'Terms',30)});
+    else if(kind==='customers')master(db,kind,{editId,name:r.name,email:r.email??old.email,address:r.address??old.address,phone:r.phone??old.phone,terms:whole(r.terms??String(old.terms??''),'Terms',30)});
     else master(db,kind,{editId,name:r.name,email:r.email??old.email,lead:whole(r.lead_days??String(old.lead??''),'Lead days',42),minimum:whole(r.minimum??String(old.minimum??''),'Minimum')});
    }
    else if(kind==='prices'){
