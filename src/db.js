@@ -1,14 +1,16 @@
 // Browser adapter for the subset of node:sqlite used by the business rules.
 export const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 export function adapt(raw){
- let inTransaction=false;
+ let inTransaction=false,savepoints=0;
  const argsOf=args=>args.map(v=>v===undefined?null:typeof v==='boolean'?Number(v):v);
  return {
-  get isTransaction(){return inTransaction},
+  get isTransaction(){return inTransaction||savepoints>0},
   exec(sql){
    raw.exec(sql);
+   if(/^\s*SAVEPOINT\b/i.test(sql))savepoints++;
+   if(/^\s*RELEASE\b/i.test(sql))savepoints=Math.max(0,savepoints-1);
    if(/^\s*BEGIN\b/i.test(sql))inTransaction=true;
-   if(/^\s*(COMMIT|END)\b/i.test(sql)||/^\s*ROLLBACK\s*;?\s*$/i.test(sql))inTransaction=false;
+   if(/^\s*(COMMIT|END)\b/i.test(sql)||/^\s*ROLLBACK\s*;?\s*$/i.test(sql)){inTransaction=false;savepoints=0}
   },
   prepare(sql){
    const read=(args,first)=>{
@@ -37,3 +39,4 @@ export function transaction(db,fn){
  catch(e){if(nested){db.exec('ROLLBACK TO '+name);db.exec('RELEASE '+name)}else db.exec('ROLLBACK');throw e}
 }
 export function audit(db,action,detail){db.prepare('INSERT INTO audit(action,detail) VALUES (?,?)').run(action,JSON.stringify(detail))}
+
