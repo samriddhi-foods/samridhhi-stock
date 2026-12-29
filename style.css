@@ -166,3 +166,21 @@ dialog{border:1px solid var(--line);border-radius:20px;background:var(--white);c
 }
 
 .demobanner{background:#193e35;color:#fff;text-align:center;padding:8px 12px;font:600 13px system-ui,sans-serif}
+
+
+/* Simplified admin navigation */
+#navigation:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:4px;overflow:visible;padding:7px max(5vw,22px) 0}
+#navigation .settingsnav{margin-left:auto}
+.sectionnav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 20px;padding:0 0 12px;border-bottom:1px solid var(--line)}
+.sectionnav button{border:1px solid var(--line);background:var(--white);color:var(--muted);border-radius:20px;padding:7px 13px;font-size:14px;font-weight:600}
+.sectionnav button.active{background:var(--forest);color:white;border-color:var(--forest)}
+.demand-actual,.demand-pred{display:block;white-space:nowrap;font-size:12px;line-height:1.5}
+.demand-actual{color:var(--ink);font-weight:650}.demand-pred{color:#596f41}
+@media(max-width:700px){
+ #navigation:not([hidden]){padding:4px 8px 0;gap:2px}
+ #navigation>button{font-size:12px;min-height:40px;padding:8px 7px}
+ #navigation .settingsnav{margin-left:0}
+ .sectionnav{gap:5px;margin-bottom:12px}
+ .sectionnav button{font-size:12px;min-height:36px;padding:6px 10px}
+}
+

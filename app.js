@@ -6,13 +6,23 @@ const datefmt=s=>s?new Date(s+'T12:00:00').toLocaleDateString('en-GB',{day:'nume
 const localdate=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const shift=(s,n)=>new Date(Date.parse(s)+n*86400000).toISOString().slice(0,10);
 let qualityData=null,planningDays=28,state=null,csrf='',page='Overview',customer=1,productFilter='',search='',period='This month',setup=false,submitHandler=null,lineMode='',lineData=[],documentId=null,toastTimer;
-const navGroups=[
- ['Customers & sales',['Customers','Pricing','Sales','Invoices','Payments']],
- ['Purchasing & stock',['Products','Purchase orders','Purchasing','Inventory']],
- ['Planning',['Forecasts','Planner']],
- ['Administration',['Data import','Manage records','Quality','Settings']]
+const sections=[
+ {label:'Dashboard',home:'Overview',pages:['Overview']},
+ {label:'Customers',home:'Customers',pages:['Customers','Pricing']},
+ {label:'Stock',home:'Inventory',pages:['Inventory','Products','Purchasing','Purchase orders']},
+ {label:'Orders & Invoices',home:'Sales',pages:['Sales','Invoices','Payments']},
+ {label:'Planning',home:'Forecasts',pages:['Forecasts','Planner']},
+ {label:'Settings',home:'Settings',pages:['Settings','Data import','Manage records','Quality']}
 ];
-const navPage=(n)=>'<button type="button" data-action="navigate" data-id="'+esc(n)+'" class="'+(page===n?'active':'')+'" '+(page===n?'aria-current="page"':'')+'>'+esc(n)+'</button>';
+const pageLabels={Overview:'Dashboard',Inventory:'Stock overview',Products:'Product catalogue',Purchasing:'Supplier invoices','Purchase orders':'Purchase orders',Sales:'Sales orders',Pricing:'Price matrix',Forecasts:'Customer demand',Planner:'Import planner','Data import':'CSV import','Manage records':'Manage records',Quality:'Quality checks'};
+const labelFor=p=>pageLabels[p]||p;
+const sectionFor=p=>sections.find(s=>s.pages.includes(p))||sections[0];
+const navPage=(n,label=labelFor(n),active=page===n,extra='')=>'<button type="button" data-action="navigate" data-id="'+esc(n)+'" class="'+(active?'active ':'')+extra+'" '+(active?'aria-current="page"':'')+'>'+esc(label)+'</button>';
+function sectionNav(){
+ let s=sectionFor(page);
+ if(s.pages.length<2)return '';
+ return '<nav class="sectionnav" aria-label="'+esc(s.label)+' pages">'+s.pages.map(p=>navPage(p)).join('')+'</nav>';
+}
 const by=(arr,id)=>arr.find(x=>String(x.id)===String(id));
 const nameC=id=>by(state.customers,id)?.name||'Unknown customer',nameP=id=>by(state.products,id)?.name||id,nameS=id=>by(state.suppliers,id)?.name||'Unknown supplier';
 const btn=(label,action,id='',cls='')=>'<button type="button" class="'+cls+'" data-action="'+esc(action)+'" data-id="'+esc(id)+'">'+esc(label)+'</button>';
@@ -34,7 +44,7 @@ function updateTableHints(){
 }
 function metrics(items,cls=''){return '<div class="metrics '+cls+'">'+items.map(([a,b,c,alert])=>'<div class="metric '+(alert?'alertmetric':'')+'"><div class="label">'+esc(a)+'</div><div class="number">'+esc(b)+'</div><div class="hint">'+esc(c)+'</div></div>').join('')+'</div>'}
 function heading(title,desc,actions=''){
- let group=navGroups.find(([,pages])=>pages.includes(page))?.[0]||'Overview';
+ let group=sectionFor(page).label;
  return '<header class="pagehead"><div class="pageintro"><div class="eyebrow">'+esc(group)+' / '+esc(page)+'</div><h1>'+esc(title)+'</h1><p class="muted">'+esc(desc)+'</p></div>'+(actions?'<div class="actions pageactions" aria-label="Page actions">'+actions+'</div>':'')+'</header>';
 }
 async function api(path,data){let r=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers:data===undefined?{}:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:data===undefined?undefined:JSON.stringify(data)});let j=await r.json();if(!r.ok){if(r.status===401&&state){state=null;location.reload()}throw Error(j.error||'Request failed')}return j}
@@ -62,9 +72,9 @@ function authView(){
 }
 async function enter(){$('auth').hidden=true;$('mobileNav').hidden=false;$('workspace').hidden=false;$('navigation').hidden=false;$('headright').innerHTML='<span class="local"><i></i> Demo workspace</span>'+btn('Reset demo','logout');await refresh()}
 function render(){
- $('navigation').innerHTML=navPage('Overview')+navGroups.map(([label,pages])=>'<details class="navgroup '+(pages.includes(page)?'current':'')+'"><summary>'+esc(label)+' <span aria-hidden="true">⌄</span></summary><div class="navdropdown">'+pages.map(navPage).join('')+'</div></details>').join('');
+ $('navigation').innerHTML=sections.map(s=>navPage(s.home,s.label,sectionFor(page)===s,s.label==='Settings'?'settingsnav':'')).join('');
  let views={Overview:overview,Customers:customersView,Products:productsView,Pricing:pricingView,'Purchase orders':purchaseOrdersView,Purchasing:purchaseView,Inventory:inventoryView,Sales:salesView,Invoices:invoicesView,Payments:paymentsView,Forecasts:forecastView,Planner:plannerView,'Data import':dataImportView,'Manage records':manageView,Quality:qualityView,Settings:settingsView};
- $('workspace').innerHTML=views[page]();
+ $('workspace').innerHTML=sectionNav()+views[page]();
  requestAnimationFrame(updateTableHints);
 }
 
@@ -166,7 +176,46 @@ function paymentsView(){return heading('Payments','Track customer receipts and s
  table(['Supplier invoice','Supplier','Total','Paid','Due','Actions'],state.purchases.map(p=>[esc(p.reference),esc(nameS(p.supplier)),gb(p.total),gb(p.paid),gb(p.balance),'<div class="actions">'+
  (p.balance>0?btn('Record payment','supplierPayment',p.id):chip('Paid'))+btn('Review invoice','purchaseDetail',p.id)+'</div>'])))}
 function forecastTable(fs){return table(['Customer','Product','Last order','Frequency','Next window','Est. qty','Confidence','Status',''],fs.map(f=>[esc(f.customerName),esc(f.productName),datefmt(f.last),f.avg?f.avg.toFixed(1)+' days ('+f.min+'–'+f.max+')':'—',f.start?datefmt(f.start)+' – '+datefmt(f.end):'—',f.qty?f.qty.toFixed(1):'—',esc(f.confidence),chip(f.state)+(f.followup?'<div class="small muted">'+esc(f.followup)+'</div>':''),btn('Follow up','followup',f.customer+':'+f.product)]))}
-function forecastView(){let fs=state.forecasts.filter(f=>(f.customerName+' '+f.productName+' '+f.state).toLowerCase().includes(search.toLowerCase()));return heading('Demand forecasts','Expected reorders based on customer and product history.',btn('Import CSV','importHistory')+btn('Log order history','history',customer,'primary'))+
+let demandPeriod='Week',demandCustomer='all',demandProduct='all';
+function periodStartFor(d,unit){
+ if(unit==='Month')return d.slice(0,7)+'-01';
+ let day=new Date(d+'T12:00:00Z').getUTCDay();return shift(d,-((day+6)%7));
+}
+function periodShift(d,n,unit){
+ if(unit==='Week')return shift(d,n*7);
+ let t=new Date(d+'T12:00:00Z');t.setUTCMonth(t.getUTCMonth()+n);return t.toISOString().slice(0,10);
+}
+function demandGrid(){
+ let base=periodStartFor(state.today,demandPeriod),buckets=Array.from({length:6},(_,i)=>periodShift(base,i-2,demandPeriod));
+ let end=periodShift(base,4,demandPeriod),fs=state.forecasts.filter(f=>(demandCustomer==='all'||String(f.customer)===demandCustomer)&&(demandProduct==='all'||f.product===demandProduct));
+ let products=state.products.filter(p=>!p.archived&&(demandProduct==='all'||p.id===demandProduct));
+ let actual=state.history.filter(h=>h.date<=state.today&&(demandCustomer==='all'||String(h.customer)===demandCustomer));
+ let projected=[];
+ for(let f of fs){
+  if(!f.start||f.state==='Declined')continue;
+  if(f.end<state.today){projected.push({product:f.product,date:state.today,qty:Math.round(f.qty||0)});continue}
+  let start=f.start,stop=f.end,step=Math.max(1,Math.round(f.avg||181));
+  for(let i=0;i<64&&start<end;i++){
+   if(stop>=state.today)projected.push({product:f.product,date:start<state.today?state.today:start,qty:Math.round(f.qty||0)});
+   start=shift(start,step);stop=shift(stop,step);
+  }
+ }
+ let controls=grid(select('Customer','demandCustomer',[['all','All customers'],...choices(state.customers)],demandCustomer).replace('<select ','<select id="demandCustomer" ')+
+ select('Product','demandProduct',[['all','All products'],...choices(state.products)],demandProduct).replace('<select ','<select id="demandProduct" ')+
+ select('Period','demandPeriod',[['Week','Weekly'],['Month','Monthly']],demandPeriod).replace('<select ','<select id="demandPeriod" '));
+ let headers=['Product',...buckets.map(d=>demandPeriod==='Month'?new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'numeric'}):'Week of '+datefmt(d)),'Actual total','Forecast total'];
+ let rows=products.map(p=>{
+  let at=0,pt=0;
+  let cells=buckets.map((d,i)=>{
+   let next=periodShift(d,1,demandPeriod),a=actual.filter(h=>h.product===p.id&&h.date>=d&&h.date<next).reduce((n,h)=>n+h.qty,0);
+   let f=projected.filter(h=>h.product===p.id&&h.date>=d&&h.date<next).reduce((n,h)=>n+h.qty,0);at+=a;pt+=f;
+   return '<span class="demand-actual">'+a+' actual</span><span class="demand-pred">'+f+' forecast</span>';
+  });
+  return [esc(p.name),...cells,at,pt];
+ });
+ return panel('Weekly / monthly demand',controls+'<p class="notice">Actual quantities come from order history. Forecast quantities are estimates, including overdue demand once in the current period. Review follow-ups below.</p>'+table(headers,rows),'Customer demand');
+}
+function forecastView(){let fs=state.forecasts.filter(f=>(f.customerName+' '+f.productName+' '+f.state).toLowerCase().includes(search.toLowerCase()));return heading('Demand forecasts','Expected reorders based on customer and product history.',btn('Import CSV','importHistory')+btn('Log order history','history',customer,'primary'))+demandGrid()+
  panel('Reorder monitor',searchBox('Search customer, product or status')+forecastTable(fs),'Calculated from order dates')+
  panel('Follow-up history',table(['Date','Customer','Product','Outcome','Notes'],state.followups.slice().reverse().map(f=>[datefmt(f.date),esc(nameC(f.customer)),esc(nameP(f.product)),esc(f.outcome),esc(f.notes)])))}
 function plannerView(){return heading('Import planner','Suggested replenishment for the selected planning window.',btn('Build purchase order','newPO')+
@@ -292,7 +341,7 @@ function lineMarkup(l={},i=0){
  select('Product','product',[[ '','Select product'],...choices(state.products)],p,'required')+
  num('Quantity','qty',l.qty||1,'min="1"')+
  field(purchase?'Unit purchase cost (£)':'Unit selling price (£)',purchase?'unit':'price','number',l[purchase?'unit':'price']??'','required min="0.01" step="0.01"')+
- (purchase?cash('Line tax (£)','tax',l.tax||0)+cash('Line discount (£)','discount',l.discount||0)+field('Batch reference','reference','text',l.reference||'')+
+ (purchase?cash('Line tax (£)','tax',l.tax||0)+cash('Line discount (£)','discount',l.discount||0)+field('Batch reference','batchReference','text',l.reference||'')+
  field('Expected arrival','arrival','date',l.arrival||state.today,'required')+field('Expiry (optional)','expiry','date',l.expiry||''):
  field('VAT rate (%)','taxRate','number',l.taxRate??0,'min="0" max="100" step="0.01" required'))+
  '</div><p class="small muted line-total"></p><p class="small muted quote-info"></p></div>';
@@ -395,7 +444,7 @@ function linesForm(mode,poId=null,productId=null){
  let upload=purchase?'<p class="notice">Record the supplier invoice and batch details here. After saving, use Receive in Purchasing when the goods arrive.</p><div class="notice"><b>Extract a supplier invoice locally</b><p class="small">PDF, image, CSV or XLSX. Review extracted lines and enter the invoice header before saving.</p><input type="file" id="upload" accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx"><button type="button" data-action="extract">Extract lines</button><input type="file" id="cameraUpload" accept="image/*" capture="environment" hidden><button type="button" class="cameraButton" data-action="camera">Take photo</button><p id="extractNote" class="small"></p></div>':'';
  modal(po?'Supplier invoice for PO-'+po.id:purchase?'New supplier invoice':'New sales order',upload+grid(fields)+'<div class="panelhead"><h3>Product lines</h3>'+btn('Add product','addLine')+'</div><div id="lineitems"></div><p id="lineTotal" class="notice"></p>',async(v)=>{
  if(!purchase)await refreshQuote(true);
- let ls=readLines().map(l=>purchase?{product:l.product,qty:Number(l.qty),unit:pence(l.unit),tax:pence(l.tax),discount:pence(l.discount),reference:l.reference,arrival:l.arrival,expiry:l.expiry}:
+ let ls=readLines().map(l=>purchase?{product:l.product,qty:Number(l.qty),unit:pence(l.unit),tax:pence(l.tax),discount:pence(l.discount),reference:l.batchReference,arrival:l.arrival,expiry:l.expiry}:
  {product:l.product,qty:Number(l.qty),price:pence(l.price),tax:pence(l.taxRate)});
  if(purchase)await api('purchases',{purchaseOrder:po?.id,supplier:Number(v.supplier),reference:v.reference,date:v.date,due:v.due,charges:pence(v.charges),tax:pence(v.tax),externalCost:pence(v.externalCost),expectedTotal:v.expectedTotal===''?null:pence(v.expectedTotal),allocation:v.allocation,document:documentId,lines:ls});
  else await api('orders',{customer:Number(v.customer),date:v.date,notes:v.notes,lines:ls});
@@ -569,6 +618,7 @@ document.addEventListener('change',e=>{
   let file=e.target.files[0];if(file.size>1000000){toast('CSV exceeds 1 MB');return}
   file.text().then(t=>{importDraft.csv=t;if($('setupCSV'))$('setupCSV').value=t;invalidateImport()}).catch(err=>toast(err.message));
  }
+ if(['demandCustomer','demandProduct','demandPeriod'].includes(e.target.id)){if(e.target.id==='demandCustomer')demandCustomer=e.target.value;else if(e.target.id==='demandProduct')demandProduct=e.target.value;else demandPeriod=e.target.value;render()}
  if(e.target.id==='customerSelect'){customer=Number(e.target.value);render()}
  if(e.target.id==='overviewPeriod'){period=e.target.value;render()}
  if(e.target.id==='planningDays'){planningDays=Number(e.target.value);refresh().catch(err=>toast(err.message))}
@@ -593,3 +643,4 @@ window.addEventListener('resize',()=>{
  updateTableHints();
  document.querySelectorAll('.navgroup[open]').forEach(positionMobileDropdown);
 });
+
