@@ -1,6 +1,6 @@
-import {parseCSV} from './documents.js?v=5ca850f927bc';
-import {InputError,master,priceRule,history,isArchived} from './domain.js?v=5ca850f927bc';
-import {audit,transaction} from './db.js?v=5ca850f927bc';
+import {parseCSV} from './documents.js?v=a6cc238b5c9c';
+import {InputError,master,priceRule,history,isArchived} from './domain.js?v=a6cc238b5c9c';
+import {audit,transaction} from './db.js?v=a6cc238b5c9c';
 export const templates={
  products:['id','name','category','unit','minimum','safety'],
  customers:['name','email','address','terms','phone'],

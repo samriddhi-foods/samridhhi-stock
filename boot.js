@@ -1,11 +1,11 @@
-import {adapt,today,audit,transaction} from './src/db.js?v=5ca850f927bc';
-import * as d from './src/domain.js?v=5ca850f927bc';
-import {snapshot,safeInvoice,safePurchaseOrder} from './src/read.js?v=5ca850f927bc';
-import {diagnostics,review,qualityCsv} from './src/quality.js?v=5ca850f927bc';
-import {template,previewImport,commitImport} from './src/setup-import.js?v=5ca850f927bc';
-import {invoicePdf,purchaseOrderPdf} from './src/pdf.js?v=5ca850f927bc';
-import {parseCSV} from './src/documents.js?v=5ca850f927bc';
-import {schema,records,builtOn} from './fixture.js?v=5ca850f927bc';
+import {adapt,today,audit,transaction} from './src/db.js?v=a6cc238b5c9c';
+import * as d from './src/domain.js?v=a6cc238b5c9c';
+import {snapshot,safeInvoice,safePurchaseOrder} from './src/read.js?v=a6cc238b5c9c';
+import {diagnostics,review,qualityCsv} from './src/quality.js?v=a6cc238b5c9c';
+import {template,previewImport,commitImport} from './src/setup-import.js?v=a6cc238b5c9c';
+import {invoicePdf,purchaseOrderPdf} from './src/pdf.js?v=a6cc238b5c9c';
+import {parseCSV} from './src/documents.js?v=a6cc238b5c9c';
+import {schema,records,builtOn} from './fixture.js?v=a6cc238b5c9c';
 
 const banner=document.createElement('div');
 banner.className='demobanner';
@@ -105,7 +105,7 @@ try{
   let ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,512,200);ctx.drawImage(img,0,0,512,200);
   globalThis.demoInvoiceLogo={width:512,height:200,jpeg:atob(canvas.toDataURL('image/jpeg',0.92).split(',')[1])};
  }catch{}
- await import('./app.js?v=5ca850f927bc');
+ await import('./app.js?v=a6cc238b5c9c');
 }catch(e){
  document.getElementById('main').textContent='Unable to start the fictional demo. Serve this folder with a static HTTP server. '+e.message;
 }

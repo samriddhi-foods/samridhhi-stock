@@ -54,17 +54,6 @@ dialog{border:1px solid var(--line);border-radius:20px;background:var(--white);c
  .cameraButton{display:inline-flex}
  button,.button,input,select,textarea{font-size:16px}
  .actions button,.actions .button{font-size:13px;min-height:40px}
- .tablewrap{overflow:visible}
- .tablewrap table,.tablewrap tbody,.tablewrap tr,.tablewrap td{display:block;white-space:normal;width:100%}
- .tablewrap tr[hidden]{display:none!important}
- .tablewrap thead{display:none}
- .tablewrap tr{background:#f8f8ef;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:8px 0}
- .tablewrap td{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:5px 0;border:0;font-size:13px;text-align:right;overflow-wrap:anywhere}
- .tablewrap td:before{content:attr(data-label);color:var(--muted);font-size:11px;font-weight:600;text-align:left;flex-shrink:0;max-width:42%}
- .tablewrap td:first-child{border-bottom:1px solid var(--line);font-size:15px;margin-bottom:3px;padding-bottom:7px}
- .tablewrap td:first-child:before,.tablewrap td[data-label=""]:before{display:none}
- .tablewrap td .actions{justify-content:flex-end}
- .tablewrap td button,.tablewrap td .button{font-size:13px;min-height:34px}
  dialog{width:100%;max-width:none;max-height:90dvh;margin:auto 0 0;border-radius:21px 21px 0 0;padding:16px 15px calc(16px + env(safe-area-inset-bottom,0px))}
  dialog .dialoghead{position:sticky;top:-16px;background:var(--white);z-index:1;padding-top:8px}
  .formgrid,.lineitem .formgrid{grid-template-columns:1fr}
@@ -141,66 +130,39 @@ dialog{border:1px solid var(--line);border-radius:20px;background:var(--white);c
 .pricematrix tr:last-child>*{border-bottom:0}
 .matrixmissing{color:var(--muted);font-size:12px}
 
-/* Mobile records and page controls */
-.recordcards,.mobilepricelist{display:none}
+/* Keep the desktop information architecture on phones. */
+.tableviewport{overflow-x:auto;max-width:100%;scrollbar-width:thin}
+.tablehint,.matrixhint{display:none}
 @media(max-width:700px){
- body{overflow-wrap:anywhere}
- #mast{gap:8px}
+ #mast{position:static;gap:8px}
  #mast .brand{min-width:0}
  #mast .headright{flex:none}
- #mast .headright button{min-height:42px}
- main{padding-left:14px;padding-right:14px}
- .pagehead{display:block}
- .pageintro h1{font-size:clamp(30px,8vw,42px)}
- .pageactions{display:flex;gap:8px;margin-top:12px}
- .pageactions:empty{display:none}
- .pageactions button,.pageactions .button{min-height:44px}
- .pageactions .primary{flex:1 1 100%}
- .pageactions select,.recordtoolbar select,.filters select,.filters input{width:100%;min-width:0;min-height:44px}
- .recordtoolbar .fieldlabel,.filters .fieldlabel{width:100%;display:flex;flex-direction:column;align-items:stretch}
+ #navigation:not([hidden]){display:flex;overflow-x:auto;overflow-y:hidden;position:sticky;top:0;z-index:4;gap:3px;padding:4px 10px 0;scrollbar-width:thin}
+ #navigation .navdropdown{position:fixed;left:8px;top:0;min-width:185px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 120px);overflow:auto;z-index:8;border-radius:10px;box-shadow:0 8px 22px #193b3325}
+ #navigation summary,#navigation>button{min-height:44px;padding:10px 11px;font-size:14px}
+ #navigation .navdropdown button{min-height:44px}
+ .mobilebar{display:none!important}
+ main{padding:16px 14px 35px}
+ .pagehead{display:flex;align-items:flex-start;padding:0 0 12px;margin-bottom:14px}
+ .pageactions{display:flex;gap:8px;margin:0}
+ .pageactions button,.pageactions .button{min-height:42px}
+ .pageactions .primary{flex:none}
+ .pageactions select{width:auto}
+ .recordtoolbar .fieldlabel{flex-direction:column;align-items:stretch;width:100%}
+ .recordtoolbar select,.filters input,.filters select{width:100%;min-width:0;min-height:44px}
  .panel{padding:14px;margin-bottom:12px}
  .panelhead{align-items:flex-start;gap:8px}
- .panelhead .actions{width:100%}
- .panelhead .actions button,.panelhead .actions .button{min-height:42px}
- .desktoprecords,.pricematrix-scroll{display:none!important}
- .recordcards,.mobilepricelist{display:grid;gap:10px}
- .recordcard,.mobilepricecard{background:#f8f8ef;border:1px solid var(--line);border-radius:13px;padding:12px;min-width:0}
- .recordcardhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
- .recordcardhead h3{font:600 17px/1.3 system-ui,sans-serif;min-width:0}
- .recordfields{display:grid;gap:0}
- .recordfield{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #e3e5d8;font-size:14px}
- .recordfield>span{color:var(--muted);font-size:12px;flex:0 0 42%}
- .recordfield>div{text-align:right;min-width:0}
- .recorddetails summary,.mobilepricecard summary{cursor:pointer;color:var(--forest);font-weight:650;min-height:42px;display:flex;align-items:center;gap:8px}
- .recorddetails summary:before,.mobilepricecard summary:after{content:'⌄';font-size:16px}
- .recorddetails[open] summary:before,.mobilepricecard[open] summary:after{content:'⌃'}
- .mobilepricecard summary strong{flex:1;font-size:16px}
- .mobilepricecard summary small{color:var(--muted)}
- .recordactions{display:flex;flex-wrap:wrap;gap:7px;padding-top:10px}
- .recordactions .actions{display:flex;flex-wrap:wrap;gap:7px}
- .recordactions button,.recordactions .button,.tablemore{min-height:42px;font-size:14px}
- .task{flex-wrap:wrap}
- .task>div{min-width:55%}
- .task button{min-height:42px}
- .hero .actions button{min-height:44px}
- .metrics .metric{overflow-wrap:anywhere}
+ .tablehint:not([hidden]),.matrixhint:not([hidden]){display:block;color:var(--muted);font-size:12px;margin:5px 0 9px}
+ .tableviewport{border:1px solid var(--line);border-radius:9px}
+ .tableviewport td,.tableviewport th{padding:10px}
+ .tableviewport button,.tableviewport .button{min-height:40px}
  .formgrid input,.formgrid select,.formgrid textarea,.fieldlabel input,.fieldlabel select{min-height:44px;width:100%}
- .lineitem{padding:10px}
- .lineitem .panelhead{gap:6px}
  .formfoot{flex-wrap:wrap}
  .formfoot .primary{flex:1}
- .mobilemenu button{min-height:44px;min-width:0;text-align:left}
- .mobilegroup h3{font-size:14px;color:var(--muted)}
- .mobilemenu{grid-template-columns:repeat(2,minmax(0,1fr))}
  .auth{margin:4vh auto}
- dialog{max-height:92dvh}
  .chart{gap:5px;height:130px}
  .legend{flex-wrap:wrap}
-}
-@media(max-width:360px){
- .mobilemenu{grid-template-columns:1fr}
- .metric .number{font-size:20px}
- .recordcardhead{flex-wrap:wrap}
+ #toast{bottom:14px}
 }
 
 .demobanner{background:#193e35;color:#fff;text-align:center;padding:8px 12px;font:600 13px system-ui,sans-serif}

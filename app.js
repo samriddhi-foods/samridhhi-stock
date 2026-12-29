@@ -18,24 +18,19 @@ const nameC=id=>by(state.customers,id)?.name||'Unknown customer',nameP=id=>by(st
 const btn=(label,action,id='',cls='')=>'<button type="button" class="'+cls+'" data-action="'+esc(action)+'" data-id="'+esc(id)+'">'+esc(label)+'</button>';
 const chip=s=>'<span class="status '+(['Overdue','Shortage'].includes(s)?'red':['Due soon','Due now','Part paid','Unpaid','Incoming','Confirmed'].includes(s)?'amber':['Insufficient history','Low','Declined'].includes(s)?'grey':['Dispatched','Issued'].includes(s)?'blue':'')+'">'+esc(s)+'</span>';
 const panel=(title,body,sub='',actions='')=>'<section class="panel"><div class="panelhead"><div>'+(sub?'<div class="eyebrow">'+esc(sub)+'</div>':'')+'<h2>'+esc(title)+'</h2></div><div class="actions">'+actions+'</div></div>'+body+'</section>';
-function recordCard(headers,row,index){
- let titleIndex=headers.findIndex(h=>['Product','Customer','Supplier','Name','Invoice','Order','Reference','Check','Supplier invoice','Supplier purchase order'].includes(h));
- if(titleIndex<0)titleIndex=0;
- let statusIndex=headers.findIndex(h=>h==='Status'||h==='Result');
- let actionIndexes=headers.map((h,i)=>i).filter(i=>!headers[i]||headers[i]==='Actions');
- let fields=headers.map((h,i)=>({h,i})).filter(({i})=>i!==titleIndex&&i!==statusIndex&&!actionIndexes.includes(i));
- let field=({h,i})=>'<div class="recordfield"><span>'+esc(h)+'</span><div>'+row[i]+'</div></div>';
- let actions=actionIndexes.map(i=>row[i]).filter(Boolean).join('');
- return '<article class="recordcard" '+(index>=25?'hidden':'')+'><div class="recordcardhead"><h3>'+row[titleIndex]+'</h3>'+
- (statusIndex>=0?row[statusIndex]:'')+'</div><div class="recordfields">'+fields.slice(0,3).map(field).join('')+'</div>'+
- (fields.length>3?'<details class="recorddetails"><summary>More details</summary><div class="recordfields">'+fields.slice(3).map(field).join('')+'</div></details>':'')+
- (actions?'<div class="recordactions">'+actions+'</div>':'')+'</article>';
-}
 function table(headers,rows){
  if(!rows.length)return '<p class="empty">No records to display.</p>';
- return '<div class="tablewrap"><table class="desktoprecords"><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr '+(i>=25?'hidden':'')+'>'+r.map((c,j)=>'<td data-label="'+esc(headers[j])+'">'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+
- '<div class="recordcards">'+rows.map((r,i)=>recordCard(headers,r,i)).join('')+'</div>'+
+ return '<div class="tablewrap"><p class="tablehint" hidden>Swipe sideways to see all columns →</p><div class="tableviewport" tabindex="0" role="region" aria-label="Record table"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr '+(i>=25?'hidden':'')+'>'+r.map((c,j)=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
  (rows.length>25?'<button type="button" class="tablemore" data-action="expandTable">Show all '+rows.length+' records</button>':'')+'</div>';
+}
+function updateTableHints(){
+ document.querySelectorAll('.tableviewport').forEach(v=>{
+  let hint=v.parentElement.querySelector('.tablehint');
+  if(hint)hint.hidden=!(matchMedia('(max-width:700px)').matches&&v.scrollWidth>v.clientWidth+1);
+ });
+ document.querySelectorAll('.pricematrix-scroll').forEach(v=>{
+  let hint=v.previousElementSibling;if(hint?.matches('.matrixhint'))hint.hidden=!(matchMedia('(max-width:700px)').matches&&v.scrollWidth>v.clientWidth+1);
+ });
 }
 function metrics(items,cls=''){return '<div class="metrics '+cls+'">'+items.map(([a,b,c,alert])=>'<div class="metric '+(alert?'alertmetric':'')+'"><div class="label">'+esc(a)+'</div><div class="number">'+esc(b)+'</div><div class="hint">'+esc(c)+'</div></div>').join('')+'</div>'}
 function heading(title,desc,actions=''){
@@ -52,7 +47,7 @@ const cash=(label,name,v=0)=>field(label,name,'number',pounds(v),'min="0" step="
 const grid=s=>'<div class="formgrid">'+s+'</div>';
 function modal(title,html,handler,label='Save'){
  $('dialogtitle').textContent=title;$('dialogbody').innerHTML='<form id="modalform">'+html+'<p id="formerror" class="notice error" hidden></p><div class="formfoot"><button type="button" data-action="close">Cancel</button><button class="primary" type="submit">'+esc(label)+'</button></div></form>';
- submitHandler=handler;$('dialog').showModal();
+ submitHandler=handler;$('dialog').showModal();requestAnimationFrame(updateTableHints);
  $('modalform').onsubmit=async e=>{e.preventDefault();$('formerror').hidden=true;let b=e.submitter;b.disabled=true;try{await submitHandler(Object.fromEntries(new FormData(e.target)),e.target);$('dialog').close();await refresh();toast('Saved locally')}catch(err){$('formerror').textContent=err.message;$('formerror').hidden=false}finally{b.disabled=false}};
 }
 async function refresh(){state=await api('state?days='+planningDays);if(!by(state.customers,customer)||by(state.customers,customer)?.archived)customer=state.customers.find(c=>!c.archived)?.id||0;render()}
@@ -70,24 +65,9 @@ function render(){
  $('navigation').innerHTML=navPage('Overview')+navGroups.map(([label,pages])=>'<details class="navgroup '+(pages.includes(page)?'current':'')+'"><summary>'+esc(label)+' <span aria-hidden="true">⌄</span></summary><div class="navdropdown">'+pages.map(navPage).join('')+'</div></details>').join('');
  let views={Overview:overview,Customers:customersView,Products:productsView,Pricing:pricingView,'Purchase orders':purchaseOrdersView,Purchasing:purchaseView,Inventory:inventoryView,Sales:salesView,Invoices:invoicesView,Payments:paymentsView,Forecasts:forecastView,Planner:plannerView,'Data import':dataImportView,'Manage records':manageView,Quality:qualityView,Settings:settingsView};
  $('workspace').innerHTML=views[page]();
- renderMobileNav();
+ requestAnimationFrame(updateTableHints);
 }
-const mobileIcons={
- Overview:'<path d="M3 10 12 3l9 7v10h-6v-7H9v7H3z"/>',
- Customers:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
- Inventory:'<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 5 9-5M12 12v9"/>',
- More:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
- New:'<path d="M12 4v16M4 12h16"/>'
-};
-function renderMobileNav(){
- $('mobileNav').innerHTML=['Overview','Customers','New','Inventory','More'].map(n=>'<button type="button" data-action="'+(n==='New'?'quickActions':n==='More'?'morePages':'navigate')+'" data-id="'+n+'" class="'+(page===n||(n==='More'&&!['Overview','Customers','Inventory'].includes(page))?'active ':'')+(n==='New'?'newtab':'')+'" '+(page===n?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+mobileIcons[n]+'</svg><span>'+(n==='Overview'?'Home':n)+'</span></button>').join('');
-}
-function mobileMenu(quick){
- let actions=[['New sales order','newOrder',''],['Supplier invoice','newPurchase',''],['Record payment','payment',''],['Log order history','history',customer]];
- let body=quick?'<div class="mobilemenu">'+actions.map(([label,a,id])=>btn(label,a,id)).join('')+'</div>':
- navGroups.map(([label,pages])=>'<section class="mobilegroup"><h3>'+esc(label)+'</h3><div class="mobilemenu">'+pages.map(n=>btn(n,'navigate',n)).join('')+'</div></section>').join('');
- details(quick?'Quick actions':'Workspace pages',body);
-}
+
 const sum=(arr,key)=>arr.reduce((a,b)=>a+(b[key]||0),0);
 function periodStart(){return period==='This week'?shift(state.today,-((new Date(state.today+'T12:00:00Z').getUTCDay()+6)%7)):period==='Last month'?shift(state.today.slice(0,7)+'-01',-1).slice(0,7)+'-01':state.today.slice(0,7)+'-01'}
 function overview(){
@@ -141,8 +121,7 @@ function priceMatrix(){
  if(!customers.length||!products.length)return '<p class="empty">No matching active products or customers.</p>';
  let rules=new Map(state.prices.map(r=>[r.customer+'|'+r.product,r]));
  let costProducts=new Set(state.batches.map(b=>b.product));
- let mobile='<div class="mobilepricelist">'+products.map((p,i)=>'<details class="mobilepricecard" '+(i===0?'open':'')+'><summary><strong>'+esc(p.name)+'</strong><small>'+esc(p.id)+'</small></summary><div class="recordfields">'+customers.map(c=>{let r=rules.get(c.id+'|'+p.id),v=priceFor(r,p.cost,costProducts.has(p.id));return '<div class="recordfield"><span>'+esc(c.name)+'</span><div>'+(v===null?(r?'Cost needed':'Not set'):gb(v))+'</div></div>'}).join('')+'</div></details>').join('')+'</div>';
- return mobile+'<div class="pricematrix-scroll" role="region" aria-label="Product by customer prices, scroll horizontally for more customers" tabindex="0"><table class="pricematrix"><thead><tr><th scope="col">Product</th>'+
+ return '<p class="matrixhint">Swipe sideways to see more customers →</p><div class="pricematrix-scroll" role="region" aria-label="Product by customer prices, scroll horizontally for more customers" tabindex="0"><table class="pricematrix"><thead><tr><th scope="col">Product</th>'+
  customers.map(c=>'<th scope="col">'+esc(c.name)+'</th>').join('')+'</tr></thead><tbody>'+
  products.map(p=>'<tr><th scope="row">'+esc(p.name)+'<small>'+esc(p.id)+'</small></th>'+
  customers.map(c=>{let r=rules.get(c.id+'|'+p.id),v=priceFor(r,p.cost,costProducts.has(p.id));return '<td>'+(v===null?'<span class="matrixmissing">'+(r?'Cost needed':'Not set')+'</span>':gb(v))+'</td>'}).join('')+'</tr>').join('')+
@@ -493,7 +472,7 @@ function importHistoryForm(){
  },'Preview');
 }
 function confirmAction(title,message,fn){modal(title,'<p>'+esc(message)+'</p>',fn,'Confirm')}
-function details(title,html){$('dialogtitle').textContent=title;$('dialogbody').innerHTML=html;$('dialog').showModal()}
+function details(title,html){$('dialogtitle').textContent=title;$('dialogbody').innerHTML=html;$('dialog').showModal();requestAnimationFrame(updateTableHints)}
 function purchaseDetail(id){
  let p=by(state.purchases,id),ls=state.purchaseLines.filter(l=>l.purchase===p.id);
  details('Supplier invoice · '+p.reference,'<p>'+esc(nameS(p.supplier))+' · '+datefmt(p.date)+'</p>'+table(['Product','Qty','Unit cost','Tax','Landed total'],ls.map(l=>[esc(nameP(l.product)),l.qty,gb(l.unit),gb(l.tax),gb(l.landed)]))+
@@ -505,7 +484,15 @@ function orderDetail(id){
 function suppliersList(){
  details('Suppliers',table(['Supplier','Email','Lead time',''],state.suppliers.map(s=>[esc(s.name),esc(s.email),s.lead+' days',btn('Edit','editMaster','suppliers:'+s.id)]))+'<div class="formfoot">'+btn('Add supplier','master','suppliers','primary')+'</div>');
 }
+function positionMobileDropdown(group){
+ let menu=group.querySelector('.navdropdown'),rect=group.querySelector('summary').getBoundingClientRect();
+ if(!menu)return;
+ if(!matchMedia('(max-width:700px)').matches){menu.style.removeProperty('top');menu.style.removeProperty('left');return}
+ menu.style.top=rect.bottom+'px';
+ menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-menu.offsetWidth-8))+'px';
+}
 document.addEventListener('toggle',e=>{
+ if(e.target.matches('.navgroup')&&e.target.open)positionMobileDropdown(e.target);
  if(e.target.matches('.navgroup')&&e.target.open)
   document.querySelectorAll('.navgroup[open]').forEach(g=>{if(g!==e.target)g.open=false});
 },true);
@@ -525,10 +512,8 @@ document.addEventListener('click',async e=>{
  case 'commitImport':commitSetup();break;
  case 'runQuality':await loadQuality();toast('Local checks completed');break;
  case 'qualityReview':qualityReview(id);break;
- case 'quickActions':mobileMenu(true);break;
- case 'morePages':mobileMenu(false);break;
  case 'camera':$('cameraUpload').click();break;
- case 'expandTable':{let wrap=b.closest('.tablewrap');wrap.querySelectorAll('tr[hidden], .recordcard[hidden]').forEach(r=>r.hidden=false);b.remove();break}
+ case 'expandTable':{let wrap=b.closest('.tablewrap');wrap.querySelectorAll('tr[hidden]').forEach(r=>r.hidden=false);b.remove();break}
  case 'openCustomer':customer=Number(id);page='Customers';search='';render();window.scrollTo(0,0);break;
  case 'close':$('dialog').close();break;
  case 'logout':await api('auth/logout',{});location.reload();break;
@@ -601,3 +586,11 @@ $('close').onclick=()=>$('dialog').close();
 // Refresh date-dependent alerts after midnight while the workspace is open.
 setInterval(()=>{if(state&&!$('dialog').open&&document.visibilityState==='visible'&&localdate()!==state.today)refresh().catch(err=>toast(err.message))},60000);
 document.addEventListener('visibilitychange',()=>{if(state&&!$('dialog').open&&document.visibilityState==='visible'&&localdate()!==state.today)refresh().catch(err=>toast(err.message))});
+
+window.addEventListener('resize',()=>{
+ updateTableHints();
+ document.querySelectorAll('.navgroup[open]').forEach(positionMobileDropdown);
+});
+$('navigation').addEventListener('scroll',()=>{
+ if(matchMedia('(max-width:700px)').matches)document.querySelectorAll('.navgroup[open]').forEach(g=>g.open=false);
+},{passive:true});
