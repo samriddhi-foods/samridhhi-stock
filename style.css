@@ -126,3 +126,5 @@ dialog{border:1px solid var(--line);border-radius:20px;background:var(--white);c
 .task p + p{margin-top:5px}
 
 .demobanner{background:#193e35;color:#fff;text-align:center;padding:8px 12px;font:600 13px system-ui,sans-serif}
+
+@media(min-width:901px){.metrics.overview-sales{grid-template-columns:repeat(3,minmax(0,1fr))}}
