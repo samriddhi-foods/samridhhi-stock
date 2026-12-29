@@ -1,5 +1,5 @@
-import {audit} from './db.js?v=a6cc238b5c9c';
-import {InputError} from './domain.js?v=a6cc238b5c9c';
+import {audit} from './db.js?v=3a8374db40fb';
+import {InputError} from './domain.js?v=3a8374db40fb';
 export const cases=[
  ['U01','Private access','Sign out and confirm the workspace and invoice PDFs require login.'],
  ['U02','Supplier invoice','Enter or extract one invoice with several products. Compare every line and the total with the source.'],

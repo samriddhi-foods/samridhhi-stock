@@ -485,11 +485,13 @@ function suppliersList(){
  details('Suppliers',table(['Supplier','Email','Lead time',''],state.suppliers.map(s=>[esc(s.name),esc(s.email),s.lead+' days',btn('Edit','editMaster','suppliers:'+s.id)]))+'<div class="formfoot">'+btn('Add supplier','master','suppliers','primary')+'</div>');
 }
 function positionMobileDropdown(group){
- let menu=group.querySelector('.navdropdown'),rect=group.querySelector('summary').getBoundingClientRect();
+ let menu=group.querySelector('.navdropdown');
  if(!menu)return;
- if(!matchMedia('(max-width:700px)').matches){menu.style.removeProperty('top');menu.style.removeProperty('left');return}
- menu.style.top=rect.bottom+'px';
- menu.style.left=Math.max(8,Math.min(rect.left,innerWidth-menu.offsetWidth-8))+'px';
+ menu.style.removeProperty('top');menu.style.removeProperty('left');
+ if(!matchMedia('(max-width:700px)').matches)return;
+ let rect=group.getBoundingClientRect();
+ let left=Math.min(0,innerWidth-8-rect.left-menu.offsetWidth);
+ menu.style.left=Math.max(8-rect.left,left)+'px';
 }
 document.addEventListener('toggle',e=>{
  if(e.target.matches('.navgroup')&&e.target.open)positionMobileDropdown(e.target);
@@ -591,6 +593,3 @@ window.addEventListener('resize',()=>{
  updateTableHints();
  document.querySelectorAll('.navgroup[open]').forEach(positionMobileDropdown);
 });
-$('navigation').addEventListener('scroll',()=>{
- if(matchMedia('(max-width:700px)').matches)document.querySelectorAll('.navgroup[open]').forEach(g=>g.open=false);
-},{passive:true});

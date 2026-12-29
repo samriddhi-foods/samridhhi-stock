@@ -1,5 +1,5 @@
-import {today} from './db.js?v=a6cc238b5c9c';
-import {sellingPrice,purchaseTotal,paid} from './domain.js?v=a6cc238b5c9c';
+import {today} from './db.js?v=3a8374db40fb';
+import {sellingPrice,purchaseTotal,paid} from './domain.js?v=3a8374db40fb';
 const DAY=86400000;
 const addDays=(d,n)=>new Date(Date.parse(d)+Math.round(n)*DAY).toISOString().slice(0,10);
 export function forecasts(db,now=today()){

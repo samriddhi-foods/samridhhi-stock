@@ -137,8 +137,8 @@ dialog{border:1px solid var(--line);border-radius:20px;background:var(--white);c
  #mast{position:static;gap:8px}
  #mast .brand{min-width:0}
  #mast .headright{flex:none}
- #navigation:not([hidden]){display:flex;overflow-x:auto;overflow-y:hidden;position:sticky;top:0;z-index:4;gap:3px;padding:4px 10px 0;scrollbar-width:thin}
- #navigation .navdropdown{position:fixed;left:8px;top:0;min-width:185px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 120px);overflow:auto;z-index:8;border-radius:10px;box-shadow:0 8px 22px #193b3325}
+ #navigation:not([hidden]){display:flex;flex-wrap:wrap;overflow:visible;position:relative;z-index:4;gap:3px;padding:4px 10px}
+ #navigation .navdropdown{position:absolute;left:0;top:100%;min-width:185px;max-width:calc(100vw - 16px);max-height:60vh;overflow:auto;z-index:8;border-radius:10px;box-shadow:0 8px 22px #193b3325}
  #navigation summary,#navigation>button{min-height:44px;padding:10px 11px;font-size:14px}
  #navigation .navdropdown button{min-height:44px}
  .mobilebar{display:none!important}
