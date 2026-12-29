@@ -105,7 +105,7 @@ try{
   let ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,512,200);ctx.drawImage(img,0,0,512,200);
   globalThis.demoInvoiceLogo={width:512,height:200,jpeg:atob(canvas.toDataURL('image/jpeg',0.92).split(',')[1])};
  }catch{}
- await import('./app.js');
+ await import('./app.js?v=2');
 }catch(e){
  document.getElementById('main').textContent='Unable to start the fictional demo. Serve this folder with a static HTTP server. '+e.message;
 }
