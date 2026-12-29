@@ -1,4 +1,4 @@
-import {adapt,today,audit,transaction} from './src/db.js?v=3a8374db40fb';
+import {adapt,today,audit,transaction} from './src/db.js?v=admin5-1';
 import * as d from './src/domain.js?v=3a8374db40fb';
 import {snapshot,safeInvoice,safePurchaseOrder} from './src/read.js?v=3a8374db40fb';
 import {diagnostics,review,qualityCsv} from './src/quality.js?v=3a8374db40fb';
