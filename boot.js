@@ -1,11 +1,11 @@
-import {adapt,today,audit,transaction} from './src/db.js';
-import * as d from './src/domain.js?v=3';
-import {snapshot,safeInvoice,safePurchaseOrder} from './src/read.js';
-import {diagnostics,review,qualityCsv} from './src/quality.js';
-import {template,previewImport,commitImport} from './src/setup-import.js?v=3';
-import {invoicePdf,purchaseOrderPdf} from './src/pdf.js';
-import {parseCSV} from './src/documents.js';
-import {schema,records,builtOn} from './fixture.js';
+import {adapt,today,audit,transaction} from './src/db.js?v=5ca850f927bc';
+import * as d from './src/domain.js?v=5ca850f927bc';
+import {snapshot,safeInvoice,safePurchaseOrder} from './src/read.js?v=5ca850f927bc';
+import {diagnostics,review,qualityCsv} from './src/quality.js?v=5ca850f927bc';
+import {template,previewImport,commitImport} from './src/setup-import.js?v=5ca850f927bc';
+import {invoicePdf,purchaseOrderPdf} from './src/pdf.js?v=5ca850f927bc';
+import {parseCSV} from './src/documents.js?v=5ca850f927bc';
+import {schema,records,builtOn} from './fixture.js?v=5ca850f927bc';
 
 const banner=document.createElement('div');
 banner.className='demobanner';
@@ -15,8 +15,6 @@ try{
  const SQL=await window.initSqlJs({locateFile:()=>new URL('./vendor/sql-wasm.wasm',import.meta.url).href});
  const raw=new SQL.Database(),db=adapt(raw);
  db.exec(schema);
- // The published fictional seed predates the optional phone column.
- if(!db.prepare('PRAGMA table_info(customers)').all().some(c=>c.name==='phone'))db.exec("ALTER TABLE customers ADD COLUMN phone TEXT NOT NULL DEFAULT ''");
  // Shift sample dates together so reorder and expiry examples stay useful.
  const offset=Math.round((Date.parse(today())-Date.parse(builtOn))/86400000)*86400000;
  const shiftDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}(?:$| )/.test(v)
@@ -107,7 +105,7 @@ try{
   let ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,512,200);ctx.drawImage(img,0,0,512,200);
   globalThis.demoInvoiceLogo={width:512,height:200,jpeg:atob(canvas.toDataURL('image/jpeg',0.92).split(',')[1])};
  }catch{}
- await import('./app.js?v=3');
+ await import('./app.js?v=5ca850f927bc');
 }catch(e){
  document.getElementById('main').textContent='Unable to start the fictional demo. Serve this folder with a static HTTP server. '+e.message;
 }

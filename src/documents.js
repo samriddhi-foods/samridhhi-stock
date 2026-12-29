@@ -1,4 +1,4 @@
-import {InputError} from './domain.js';
+import {InputError} from './domain.js?v=5ca850f927bc';
 export function parseCSV(text){
  let rows=[],row=[],field='',quoted=false;
  for(let i=0;i<text.length;i++){let c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++}else quoted=!quoted}

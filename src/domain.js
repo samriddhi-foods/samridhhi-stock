@@ -1,4 +1,4 @@
-import {transaction,audit,today} from './db.js';
+import {transaction,audit,today} from './db.js?v=5ca850f927bc';
 export class InputError extends Error{}
 const fail=m=>{throw new InputError(m)};
 export const integer=(v,n,min=0,max=1000000000)=>{if(!Number.isSafeInteger(v)||v<min||v>max)fail(n+' must be a whole number between '+min+' and '+max);return v};

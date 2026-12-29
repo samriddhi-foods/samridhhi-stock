@@ -18,7 +18,25 @@ const nameC=id=>by(state.customers,id)?.name||'Unknown customer',nameP=id=>by(st
 const btn=(label,action,id='',cls='')=>'<button type="button" class="'+cls+'" data-action="'+esc(action)+'" data-id="'+esc(id)+'">'+esc(label)+'</button>';
 const chip=s=>'<span class="status '+(['Overdue','Shortage'].includes(s)?'red':['Due soon','Due now','Part paid','Unpaid','Incoming','Confirmed'].includes(s)?'amber':['Insufficient history','Low','Declined'].includes(s)?'grey':['Dispatched','Issued'].includes(s)?'blue':'')+'">'+esc(s)+'</span>';
 const panel=(title,body,sub='',actions='')=>'<section class="panel"><div class="panelhead"><div>'+(sub?'<div class="eyebrow">'+esc(sub)+'</div>':'')+'<h2>'+esc(title)+'</h2></div><div class="actions">'+actions+'</div></div>'+body+'</section>';
-function table(headers,rows){return rows.length?'<div class="tablewrap"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr '+(i>=25?'hidden':'')+'>'+r.map((c,j)=>'<td data-label="'+esc(headers[j])+'">'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(rows.length>25?'<button type="button" class="tablemore" data-action="expandTable">Show all '+rows.length+' records</button>':'')+'</div>':'<p class="empty">No records to display.</p>'}
+function recordCard(headers,row,index){
+ let titleIndex=headers.findIndex(h=>['Product','Customer','Supplier','Name','Invoice','Order','Reference','Check','Supplier invoice','Supplier purchase order'].includes(h));
+ if(titleIndex<0)titleIndex=0;
+ let statusIndex=headers.findIndex(h=>h==='Status'||h==='Result');
+ let actionIndexes=headers.map((h,i)=>i).filter(i=>!headers[i]||headers[i]==='Actions');
+ let fields=headers.map((h,i)=>({h,i})).filter(({i})=>i!==titleIndex&&i!==statusIndex&&!actionIndexes.includes(i));
+ let field=({h,i})=>'<div class="recordfield"><span>'+esc(h)+'</span><div>'+row[i]+'</div></div>';
+ let actions=actionIndexes.map(i=>row[i]).filter(Boolean).join('');
+ return '<article class="recordcard" '+(index>=25?'hidden':'')+'><div class="recordcardhead"><h3>'+row[titleIndex]+'</h3>'+
+ (statusIndex>=0?row[statusIndex]:'')+'</div><div class="recordfields">'+fields.slice(0,3).map(field).join('')+'</div>'+
+ (fields.length>3?'<details class="recorddetails"><summary>More details</summary><div class="recordfields">'+fields.slice(3).map(field).join('')+'</div></details>':'')+
+ (actions?'<div class="recordactions">'+actions+'</div>':'')+'</article>';
+}
+function table(headers,rows){
+ if(!rows.length)return '<p class="empty">No records to display.</p>';
+ return '<div class="tablewrap"><table class="desktoprecords"><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr '+(i>=25?'hidden':'')+'>'+r.map((c,j)=>'<td data-label="'+esc(headers[j])+'">'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+
+ '<div class="recordcards">'+rows.map((r,i)=>recordCard(headers,r,i)).join('')+'</div>'+
+ (rows.length>25?'<button type="button" class="tablemore" data-action="expandTable">Show all '+rows.length+' records</button>':'')+'</div>';
+}
 function metrics(items,cls=''){return '<div class="metrics '+cls+'">'+items.map(([a,b,c,alert])=>'<div class="metric '+(alert?'alertmetric':'')+'"><div class="label">'+esc(a)+'</div><div class="number">'+esc(b)+'</div><div class="hint">'+esc(c)+'</div></div>').join('')+'</div>'}
 function heading(title,desc,actions=''){
  let group=navGroups.find(([,pages])=>pages.includes(page))?.[0]||'Overview';
@@ -123,7 +141,8 @@ function priceMatrix(){
  if(!customers.length||!products.length)return '<p class="empty">No matching active products or customers.</p>';
  let rules=new Map(state.prices.map(r=>[r.customer+'|'+r.product,r]));
  let costProducts=new Set(state.batches.map(b=>b.product));
- return '<div class="pricematrix-scroll" role="region" aria-label="Product by customer prices, scroll horizontally for more customers" tabindex="0"><table class="pricematrix"><thead><tr><th scope="col">Product</th>'+
+ let mobile='<div class="mobilepricelist">'+products.map((p,i)=>'<details class="mobilepricecard" '+(i===0?'open':'')+'><summary><strong>'+esc(p.name)+'</strong><small>'+esc(p.id)+'</small></summary><div class="recordfields">'+customers.map(c=>{let r=rules.get(c.id+'|'+p.id),v=priceFor(r,p.cost,costProducts.has(p.id));return '<div class="recordfield"><span>'+esc(c.name)+'</span><div>'+(v===null?(r?'Cost needed':'Not set'):gb(v))+'</div></div>'}).join('')+'</div></details>').join('')+'</div>';
+ return mobile+'<div class="pricematrix-scroll" role="region" aria-label="Product by customer prices, scroll horizontally for more customers" tabindex="0"><table class="pricematrix"><thead><tr><th scope="col">Product</th>'+
  customers.map(c=>'<th scope="col">'+esc(c.name)+'</th>').join('')+'</tr></thead><tbody>'+
  products.map(p=>'<tr><th scope="row">'+esc(p.name)+'<small>'+esc(p.id)+'</small></th>'+
  customers.map(c=>{let r=rules.get(c.id+'|'+p.id),v=priceFor(r,p.cost,costProducts.has(p.id));return '<td>'+(v===null?'<span class="matrixmissing">'+(r?'Cost needed':'Not set')+'</span>':gb(v))+'</td>'}).join('')+'</tr>').join('')+
@@ -509,7 +528,7 @@ document.addEventListener('click',async e=>{
  case 'quickActions':mobileMenu(true);break;
  case 'morePages':mobileMenu(false);break;
  case 'camera':$('cameraUpload').click();break;
- case 'expandTable':{let wrap=b.closest('.tablewrap');wrap.querySelectorAll('tr[hidden]').forEach(r=>r.hidden=false);b.remove();break}
+ case 'expandTable':{let wrap=b.closest('.tablewrap');wrap.querySelectorAll('tr[hidden], .recordcard[hidden]').forEach(r=>r.hidden=false);b.remove();break}
  case 'openCustomer':customer=Number(id);page='Customers';search='';render();window.scrollTo(0,0);break;
  case 'close':$('dialog').close();break;
  case 'logout':await api('auth/logout',{});location.reload();break;
