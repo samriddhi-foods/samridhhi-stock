@@ -1,15 +1,33 @@
 # Samridhhi Stock interactive demo
 
-This branch contains only a static, fictional browser preview. Changes are held in memory and reset when the page reloads. There is no login, database, OCR or connection to the local SQLite application.
+This static preview uses the local application's interface, styles and business
+rules, with SQLite running in browser memory through SQL.js. All starting
+records come from the fictional seed. Changes reset on reload and are never
+sent to the local application. Do not enter real business information.
 
 ## Preview locally
 
-Open index.html in a browser, or serve this directory with a static file server.
+From this directory run
 
-## Publish with GitHub Pages
+    python3 -m http.server 4174 --bind 127.0.0.1
 
-Choose the intended repository in GitHub, then open Settings → Pages. Select Deploy from a branch, choose pages-demo and /(root), and save. GitHub will display the assigned URL after deployment. The URL normally includes the owner and repository name.
+Open http://127.0.0.1:4174/. A static HTTP server is required for WebAssembly.
 
-The SQLite application lives on the separate local main branch. If the demo must be public while source remains private, publish this branch to a separate public repository or verify your GitHub plan's Pages access settings first. A public repository exposes all branches.
+The demo supports in-memory workflows, CSV setup and history imports,
+and generated PDF downloads. Login, persistent storage, original document
+storage and local OCR are available in the private Node.js application only.
 
-Never add business data, SQLite files, credentials or real documents. No remote has been configured or pushed by this setup.
+## GitHub Pages
+
+In the intended repository, open Settings, then Pages, and select Deploy from
+a branch, pages-demo and /(root). GitHub assigns the URL based on the repository
+and owner. No deployment is configured by this branch.
+
+A public repository exposes all branches. To keep application source private
+while sharing a public demo, publish only this branch to a separate repository
+or verify the repository's Pages access controls first. Never publish business
+data, SQLite files, credentials or real documents.
+
+## Runtime licence
+
+SQL.js is bundled under the MIT licence. See vendor/SQLJS-LICENSE.
