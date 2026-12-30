@@ -216,3 +216,44 @@ dialog{border:1px solid var(--line);border-radius:20px;background:var(--white);c
 .account-products th:first-child,.account-products th:nth-child(2){z-index:5;background:#e6edde}
 @media(max-width:700px){.customer-hero{padding:15px 12px;flex-wrap:wrap}.customer-hero h2{font-size:25px}.account-content{padding:12px}.account-tabs button{padding:11px 9px;font-size:12px}.account-products th:first-child,.account-products td:first-child{width:75px;min-width:75px;padding:8px}.account-products th:nth-child(2),.account-products td:nth-child(2){left:75px;width:135px;min-width:135px;padding:8px}.customer-register th:first-child,.customer-register td:first-child{width:150px;min-width:150px}}
 
+
+/* Customer heading and small-screen tab navigation */
+.customer-hero h2{color:#fffdf0}
+.account-tab-hint{display:none}
+@media(max-width:700px){.account-tab-hint{display:block;margin:0;padding:6px 14px;color:var(--muted);font-size:12px;background:var(--white)}.account-tabs{scrollbar-width:thin;scrollbar-color:#829b82 #edf1e6}}
+
+
+/* Readable customer tables */
+.customer-hero>div{min-width:0;overflow-wrap:anywhere}
+.customer-hero h2,.customer-hero p{overflow-wrap:anywhere}
+.customer-edit{flex-shrink:0}
+.account-scroll{max-width:100%}
+.account-table{white-space:normal;line-height:1.45}
+.account-table th,.account-table td{padding:12px 14px;vertical-align:middle;overflow-wrap:anywhere}
+.account-table th{line-height:1.35}
+.account-table td .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.account-table button,.account-table .button{white-space:normal;line-height:1.35;max-width:100%;overflow-wrap:anywhere}
+.account-table.customer-register{width:max(100%,1025px);min-width:1025px;table-layout:fixed}
+.customer-register th:first-child,.customer-register td:first-child{width:210px;min-width:210px}
+.customer-register th:nth-child(2){width:150px}
+.customer-register th:nth-child(3){width:220px}
+.customer-register th:nth-child(4){width:95px}
+.customer-register th:nth-child(5){width:95px}
+.customer-register th:nth-child(6){width:135px}
+.customer-register th:nth-child(7){width:120px}
+.account-table.account-products{width:max(100%,1300px);min-width:1300px;table-layout:fixed}
+.account-products th:first-child,.account-products td:first-child{width:100px;min-width:100px}
+.account-products th:nth-child(2),.account-products td:nth-child(2){left:100px;width:200px;min-width:200px;overflow:visible;text-overflow:clip}
+.account-products th:nth-child(3){width:150px}
+.account-products th:nth-child(4){width:140px}
+.account-products th:nth-child(5){width:125px}
+.account-products th:nth-child(6){width:210px}
+.account-products th:nth-child(7){width:120px}
+.account-products th:nth-child(8){width:130px}
+.account-products th:nth-child(9){width:125px}
+@media(max-width:700px){
+ .account-table th,.account-table td{padding:10px 9px}
+ .account-products th:first-child,.account-products td:first-child{width:76px;min-width:76px}
+ .account-products th:nth-child(2),.account-products td:nth-child(2){left:76px;width:140px;min-width:140px}
+ .customer-register th:first-child,.customer-register td:first-child{width:155px;min-width:155px}
+}
