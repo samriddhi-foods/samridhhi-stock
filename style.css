@@ -184,3 +184,35 @@ dialog{border:1px solid var(--line);border-radius:20px;background:var(--white);c
  .sectionnav button{font-size:12px;min-height:36px;padding:6px 10px}
 }
 
+
+/* Customer workspace */
+#navigation:not([hidden]){gap:12px}
+.customer-hero{display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--forest);color:var(--white);border-radius:var(--radius) var(--radius) 0 0;padding:22px 24px;margin-top:20px}
+.customer-hero .eyebrow,.customer-hero p{color:#d2e3cc}.customer-hero h2{font:500 32px/1.15 Georgia,serif;margin:4px 0}.customer-hero p{margin:4px 0;font-size:14px}
+.customer-edit{background:#fff8e7!important;color:#204b3b!important;border:1px solid #fff8e7!important;font-weight:700}
+.customer-edit:hover{background:#e2edd5!important}
+.customer-account{background:var(--white);border:1px solid var(--line);border-radius:0 0 var(--radius) var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.account-tabs{display:flex;overflow:auto;border-bottom:1px solid var(--line);padding:0 12px;gap:3px;white-space:nowrap}
+.account-tabs button{border:0;border-bottom:3px solid transparent;background:none;border-radius:0;color:var(--muted);padding:13px 12px;font-size:14px;font-weight:650;flex:none}
+.account-tabs button.active{border-color:#41805b;color:var(--forest)}
+.account-content{padding:20px}.account-section-head,.account-controls,.period-switch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.account-section-head{justify-content:space-between;margin-bottom:12px}.account-section-head h2{margin:0}.account-section-head p{margin:3px 0}
+.account-controls{margin:10px 0}.account-controls input{flex:1;min-width:150px}.account-controls select,.account-controls input{padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--ink)}
+.account-hint{font-size:12px;color:var(--muted);margin:7px 0}
+.account-scroll{overflow:auto;max-height:520px;isolation:isolate;border:1px solid var(--line);border-radius:10px;scrollbar-color:#94aa92 #edf1e6}
+.account-table{border-collapse:separate;border-spacing:0;width:100%;text-align:left;white-space:nowrap;font-size:14px}
+.account-table th,.account-table td{padding:10px 13px;border-bottom:1px solid var(--line)}
+.account-table th{position:sticky;top:0;background:#e6edde;z-index:3;font-size:12px;color:var(--ink);font-weight:700}
+.account-table tbody tr{--row:#fffef9;background:var(--row)}.account-table tbody tr:nth-child(even){--row:#f5f7ed}
+.account-table .selected-customer{--row:#deebd3!important}.account-table .customer-row{cursor:pointer}
+.account-table .customer-row:hover{--row:#eaf2e2}
+.account-table .customer-link{background:none;border:0;padding:0;color:var(--forest);font-weight:700;text-align:left}
+.account-table.customer-register{min-width:870px;table-layout:fixed}
+.customer-register th:first-child,.customer-register td:first-child{position:sticky;left:0;background:var(--row,#e6edde);width:210px;min-width:210px;border-right:1px solid #c1d1bc;z-index:2}
+.customer-register th:first-child{z-index:5;background:#e6edde}.customer-register .selected-customer td:first-child{box-shadow:inset 4px 0 #39805a}
+.account-table.account-products{min-width:1100px;table-layout:fixed}
+.account-products th:first-child,.account-products td:first-child{position:sticky;left:0;width:100px;min-width:100px;background:var(--row,#e6edde);z-index:2}
+.account-products th:nth-child(2),.account-products td:nth-child(2){position:sticky;left:100px;width:200px;min-width:200px;background:var(--row,#e6edde);z-index:2;border-right:2px solid #b5c9af;box-shadow:4px 0 7px -5px #25462f99;overflow:hidden;text-overflow:ellipsis}
+.account-products th:first-child,.account-products th:nth-child(2){z-index:5;background:#e6edde}
+@media(max-width:700px){.customer-hero{padding:15px 12px;flex-wrap:wrap}.customer-hero h2{font-size:25px}.account-content{padding:12px}.account-tabs button{padding:11px 9px;font-size:12px}.account-products th:first-child,.account-products td:first-child{width:75px;min-width:75px;padding:8px}.account-products th:nth-child(2),.account-products td:nth-child(2){left:75px;width:135px;min-width:135px;padding:8px}.customer-register th:first-child,.customer-register td:first-child{width:150px;min-width:150px}}
+
