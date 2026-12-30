@@ -8,21 +8,12 @@ const shift=(s,n)=>new Date(Date.parse(s)+n*86400000).toISOString().slice(0,10);
 let qualityData=null,planningDays=28,state=null,csrf='',page='Overview',customer=1,productFilter='',search='',period='This month',setup=false,submitHandler=null,lineMode='',lineData=[],documentId=null,toastTimer;
 const sections=[
  {label:'Dashboard',home:'Overview',pages:['Overview']},
- {label:'Customers',home:'Customers',pages:['Customers','Pricing']},
- {label:'Stock',home:'Inventory',pages:['Inventory','Products','Purchasing','Purchase orders']},
- {label:'Orders & Invoices',home:'Sales',pages:['Sales','Invoices','Payments']},
- {label:'Planning',home:'Forecasts',pages:['Forecasts','Planner']},
- {label:'Settings',home:'Settings',pages:['Settings','Data import','Manage records','Quality']}
+ {label:'Customers',home:'Customers',pages:['Customers']}
 ];
-const pageLabels={Overview:'Dashboard',Inventory:'Stock overview',Products:'Product catalogue',Purchasing:'Supplier invoices','Purchase orders':'Purchase orders',Sales:'Sales orders',Pricing:'Price matrix',Forecasts:'Customer demand',Planner:'Import planner','Data import':'CSV import','Manage records':'Manage records',Quality:'Quality checks'};
-const labelFor=p=>pageLabels[p]||p;
+const labelFor=p=>p==='Overview'?'Dashboard':p;
 const sectionFor=p=>sections.find(s=>s.pages.includes(p))||sections[0];
 const navPage=(n,label=labelFor(n),active=page===n,extra='')=>'<button type="button" data-action="navigate" data-id="'+esc(n)+'" class="'+(active?'active ':'')+extra+'" '+(active?'aria-current="page"':'')+'>'+esc(label)+'</button>';
-function sectionNav(){
- let s=sectionFor(page);
- if(s.pages.length<2)return '';
- return '<nav class="sectionnav" aria-label="'+esc(s.label)+' pages">'+s.pages.map(p=>navPage(p)).join('')+'</nav>';
-}
+function sectionNav(){return ''}
 const by=(arr,id)=>arr.find(x=>String(x.id)===String(id));
 const nameC=id=>by(state.customers,id)?.name||'Unknown customer',nameP=id=>by(state.products,id)?.name||id,nameS=id=>by(state.suppliers,id)?.name||'Unknown supplier';
 const btn=(label,action,id='',cls='')=>'<button type="button" class="'+cls+'" data-action="'+esc(action)+'" data-id="'+esc(id)+'">'+esc(label)+'</button>';
@@ -82,43 +73,83 @@ const sum=(arr,key)=>arr.reduce((a,b)=>a+(b[key]||0),0);
 function periodStart(){return period==='This week'?shift(state.today,-((new Date(state.today+'T12:00:00Z').getUTCDay()+6)%7)):period==='Last month'?shift(state.today.slice(0,7)+'-01',-1).slice(0,7)+'-01':state.today.slice(0,7)+'-01'}
 function overview(){
  let start=periodStart(),end=period==='Last month'?shift(state.today.slice(0,7)+'-01',-1):state.today;
- let inv=state.invoices.filter(i=>i.date>=start&&i.date<=end),sales=sum(inv,'total')-sum(inv,'tax'),received=sum(state.payments.filter(p=>p.kind==='customer'&&p.date>=start&&p.date<=end),'amount'),due=sum(state.invoices,'balance'),over=sum(state.invoices.filter(i=>i.state==='Overdue'),'balance');
+ let inv=state.invoices.filter(i=>i.date>=start&&i.date<=end),due=sum(state.invoices,'balance');
  let alerts=state.forecasts.filter(f=>['Overdue','Due now','Due soon'].includes(f.state)).sort((a,b)=>({Overdue:0,'Due now':1,'Due soon':2}[a.state]-{Overdue:0,'Due now':1,'Due soon':2}[b.state]));
- let grouped=new Map();
- for(let f of alerts){if(!grouped.has(f.customer))grouped.set(f.customer,[]);grouped.get(f.customer).push(f)}
- let first=alerts[0],next=first?grouped.get(first.customer):[],periodSelect='<select aria-label="Overview period" id="overviewPeriod">'+['This month','This week','Last month'].map(p=>'<option '+(period===p?'selected':'')+'>'+p+'</option>').join('')+'</select>';
- let stockValue=sum(state.batches.map(b=>({...b,value:Math.round(b.total_cost*(b.received-b.dispatched-b.written_off)/b.ordered)})),'value');
- let supplierDue=sum(state.purchases,'balance');
- let hero='<div class="hero"><div><span class="deco"></span><div class="eyebrow">Trading overview · '+datefmt(state.today)+'</div><h2>Your wholesale workspace</h2><p>Review sales, outstanding balances and the next purchasing decisions from one place.</p><div class="actions">'+btn('New sales order','newOrder','','lime')+btn('Record purchase','newPurchase','','')+'</div></div><div class="focus"><div class="eyebrow">Next customer follow-up</div><h3>'+esc(first?first.customerName:'No follow-ups due')+'</h3>'+
-  (first?'<ul class="focusproducts">'+next.slice(0,3).map(f=>'<li>'+esc(f.productName)+' · '+esc(f.state)+'</li>').join('')+'</ul>'+(next.length>3?'<p>+'+(next.length-3)+' more products</p>':''):'<p>Your reorder alerts are up to date.</p>')+
-  (first?btn('Open customer →','openCustomer',first.customer,'link'):'')+'</div></div>';
- let buckets=[];for(let j=5;j>=0;j--){let month=new Date(Date.UTC(+state.today.slice(0,4),+state.today.slice(5,7)-1-j,1)).toISOString().slice(0,7);buckets.push({month,sales:sum(state.invoices.filter(i=>i.date.startsWith(month)),'total'),paid:sum(state.payments.filter(p=>p.kind==='customer'&&p.date.startsWith(month)),'amount')})}
- let max=Math.max(1,...buckets.flatMap(b=>[b.sales,b.paid]));
- let chart='<div class="legend"><span><i class="dot" style="background:#4b7960"></i>Invoiced</span><span><i class="dot" style="background:#b5ce6a"></i>Received</span></div><div class="chart">'+buckets.map(b=>'<div class="barset" title="'+esc(b.month+' · '+gb(b.sales)+' / '+gb(b.paid))+'"><i class="bar" style="height:'+Math.max(1,b.sales/max*100)+'%"></i><i class="bar alt" style="height:'+Math.max(1,b.paid/max*100)+'%"></i></div>').join('')+'</div><div class="axis">'+buckets.map(b=>'<span>'+new Date(b.month+'-01T12:00:00Z').toLocaleDateString('en-GB',{month:'short'})+'</span>').join('')+'</div>';
- let tasks=[...grouped.entries()].map(([id,items])=>'<div class="task"><div><h3>'+esc(items[0].customerName)+'</h3>'+items.map(f=>'<p>'+chip(f.state)+' '+esc(f.productName)+' · '+esc(datefmt(f.start))+' – '+esc(datefmt(f.end))+'</p>').join('')+'</div>'+btn('Open','openCustomer',id,'quiet')+'</div>').join('')||'<p class="empty">No reorder follow-ups due.</p>';
- return heading('Business overview','Your private view of trading activity.',periodSelect)+hero+
- metrics([['Net invoiced sales',gb(sales),period+' · excluding VAT'],['Customer receipts',gb(received),period],['Outstanding',gb(due),gb(over)+' overdue',over>0]],'overview-sales')+
- metrics([['Stock value',gb(stockValue),'At batch cost'],['Supplier balances',gb(supplierDue),'Unpaid supplier invoices'],['Incoming units',sum(state.products,'incoming'),'Awaiting receipt'],['Reorder follow-ups',alerts.length,'Due or approaching']])+
- '<div class="columns"><div>'+panel('Sales & collections',chart,'Last 6 months')+'</div><div>'+panel('Customer follow-ups',tasks,'Reorder activity',btn('Forecasts','navigate','Forecasts','quiet'))+'</div></div>'+
- panel('Recent customer invoices',invoiceTable(state.invoices.slice().reverse().slice(0,6)),'Sales ledger',btn('All invoices','navigate','Invoices'))+
- panel('Stock requiring attention',planTable(state.planning.filter(p=>p.suggested>0).slice(0,6)),'Purchasing',btn('Open planner','navigate','Planner'));
+ let grouped=new Map();for(let f of alerts){if(!grouped.has(f.customer))grouped.set(f.customer,[]);grouped.get(f.customer).push(f)}
+ let selectPeriod='<select aria-label="Dashboard period" id="overviewPeriod">'+['This month','This week','Last month'].map(p=>'<option '+(period===p?'selected':'')+'>'+p+'</option>').join('')+'</select>';
+ let tasks=[...grouped.entries()].map(([id,items])=>'<div class="task"><div><h3>'+esc(items[0].customerName)+'</h3><p>'+items.length+' product follow-up'+(items.length===1?'':'s')+' · '+esc(items[0].productName)+'</p>'+chip(items[0].state)+'</div>'+btn('Open customer','openCustomer',id,'quiet')+'</div>').join('')||'<p class="empty">No reorder follow-ups due.</p>';
+ let recent=state.invoices.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).slice(0,8);
+ return heading('Business overview','Customer activity and outstanding balances.',selectPeriod)+
+ '<div class="hero"><div><div class="eyebrow">Trading overview · '+datefmt(state.today)+'</div><h2>Your wholesale workspace</h2><p>Review customer activity, reorder follow-ups and payments.</p><div class="actions">'+btn('View customers','navigate','Customers','lime')+'</div></div><div class="focus"><div class="eyebrow">Customer accounts</div><h3>'+state.customers.filter(c=>!c.archived).length+' active customers</h3><p>Open an account to review forecasts, prices and invoices.</p></div></div>'+
+ metrics([['Net invoiced sales',gb(sum(inv,'total')-sum(inv,'tax')),period+' · excluding VAT'],['Customer receipts',gb(sum(state.payments.filter(p=>p.kind==='customer'&&p.date>=start&&p.date<=end),'amount')),period],['Outstanding',gb(due),gb(sum(state.invoices.filter(i=>i.state==='Overdue'),'balance'))+' overdue'],['Follow-ups',grouped.size,'Customers to review']])+
+ '<div class="columns"><div>'+panel('Customer follow-ups',tasks,'Reorder activity',btn('All customers','navigate','Customers','quiet'))+'</div><div>'+panel('Recent customer invoices',table(['Invoice','Customer','Total','Paid','Due','Status',''],recent.map(i=>['INV-'+String(i.id).padStart(5,'0'),esc(i.customer_name),gb(i.total),gb(i.paid),gb(i.balance),chip(i.state),btn('Open customer','openCustomer',i.customer,'quiet')])),'Customer ledger')+'</div></div>';
 }
 function invoiceTable(arr){return table(['Invoice','Customer','Total','Paid','Balance','Previous due','Status',''],arr.map(i=>['INV-'+String(i.id).padStart(5,'0'),esc(i.customer_name),gb(i.total),gb(i.paid),gb(i.balance),gb(i.previousDue),chip(i.state),'<div class="actions"><a class="button" href="/api/invoices/'+i.id+'/pdf">PDF</a>'+btn('Correct','correctInvoice',i.id)+btn('Credit','credit',i.id)+btn('Refund','refund',i.id)+'</div>']))}
 function planTable(arr){return table(['Product','Available','Incoming','Forecast','At risk','Suggested buy','Est. cost','Required by','Order by'],arr.map(p=>[esc(p.name),p.available,p.incomingInWindow,p.forecast,p.atRisk,p.suggested,gb(p.estimatedCost),p.suggested?datefmt(p.requiredDate):'—',p.suggested?datefmt(p.suggestedOrderDate):'—']))}
+// Customer workspace. The register and the selected account share one view.
+let accountTab='forecast',accountQuery='',accountCategory='all',accountPeriod='Week',accountOffset=0,registerQuery='',registerBalance='all';
+const accountTabs=[['forecast','Order forecast'],['prices','Products & costs'],['history','Order history'],['invoices','Invoices & payments'],['details','Customer details']];
+function customerTable(headers,rows,kind=''){
+ return '<div class="account-scroll" tabindex="0" role="region" aria-label="Scrollable '+esc(kind||'account')+' table"><table class="account-table '+kind+'"><thead><tr>'+headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
+ (rows.map(r=>'<tr'+(r.registerId!==undefined?' class="customer-row'+(r.selected?' selected-customer':'')+'" data-action="openCustomer" data-id="'+r.registerId+'"':'')+'>'+r.cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+headers.length+'">No matching records.</td></tr>')+'</tbody></table></div>';
+}
+const cells=(...v)=>({cells:v});
+function customerRegister(){
+ let q=registerQuery.toLowerCase();
+ let list=state.customers.filter(c=>!c.archived).map(c=>({c,inv:state.invoices.filter(i=>i.customer===c.id),fs:state.forecasts.filter(f=>f.customer===c.id)}))
+ .filter(({c,inv})=>[c.name,c.phone,c.email,c.address].join(' ').toLowerCase().includes(q)&&(registerBalance==='all'||(registerBalance==='due'?sum(inv,'balance')>0:sum(inv,'balance')===0)));
+ return customerTable(['Customer','Phone number','Email','Products','Terms','Amount due','Status'],list.map(({c,inv,fs})=>{
+  let due=sum(inv,'balance');return {registerId:c.id,selected:c.id===customer,cells:[btn(c.name,'openCustomer',c.id,'customer-link'),esc(c.phone||'—'),esc(c.email||'—'),fs.length,c.terms+' days',gb(due),chip(due>0?'Outstanding':'Paid')]};
+ }),'customer-register');
+}
+function accountPeriodStart(){let base=periodStartFor(state.today,accountPeriod);return periodShift(base,accountOffset,accountPeriod)}
+function accountForecastQty(f,start,end){
+ if(!f||!f.start||f.state==='Declined')return 0;
+ if(f.end<state.today)return state.today>=start&&state.today<end?Math.round(f.qty||0):0;
+ let a=f.start,b=f.end,step=Math.max(1,Math.round(f.avg||366)),total=0;
+ for(let n=0;n<256&&a<end;n++){
+  let d=a<state.today?state.today:a;
+  if(b>=state.today&&d>=start&&d<end)total+=Math.round(f.qty||0);
+  a=shift(a,step);b=shift(b,step);
+ }
+ return total;
+}
+function accountProductRows(){
+ let fs=new Map(state.forecasts.filter(f=>f.customer===customer).map(f=>[f.product,f]));
+ let rules=new Map(state.prices.filter(r=>r.customer===customer).map(r=>[r.product,r]));
+ let q=accountQuery.toLowerCase(),hasCost=new Set(state.batches.map(b=>b.product));
+ let products=state.products.filter(p=>!p.archived&&[p.id,p.name,p.category].join(' ').toLowerCase().includes(q)&&(accountCategory==='all'||p.category===accountCategory));
+ let start=accountPeriodStart(),end=periodShift(start,1,accountPeriod);
+ let rows=products.map(p=>{
+  let f=fs.get(p.id),r=rules.get(p.id),price=priceFor(r,p.cost,hasCost.has(p.id));
+  let base=[esc(p.id),'<b>'+esc(p.name)+'</b>',esc(p.category||'—')];
+  if(accountTab==='forecast')return cells(...base,f?.avg?'Every '+f.avg.toFixed(1)+' days':'—',f?.last?datefmt(f.last):'—',f?.start?datefmt(f.start)+(f.end!==f.start?' – '+datefmt(f.end):''):'—','<b>'+accountForecastQty(f,start,end)+'</b>',f?chip(f.state):'—',f?.start?btn('Follow up','followup',customer+':'+p.id,'quiet'):'—');
+  return cells(...base,hasCost.has(p.id)?gb(p.cost):'—',r?esc(r.method==='fixed'?'Fixed':r.method+' '+r.value/100+'%'):'—',price===null?'—':gb(price),price===null||!hasCost.has(p.id)?'—':gb(price-p.cost),btn(r?'Edit price':'Set price','price',p.id,'quiet'));
+ });
+ let headers=accountTab==='forecast'?['Product ID','Product name','Category','Frequency','Last order','Next window','Est. quantity','Status','Action']:['Product ID','Product name','Category','Latest cost','Price rule','Sell / unit','Gross / unit','Action'];
+ return customerTable(headers,rows,'account-products');
+}
+function accountProducts(){
+ let cats=[...new Set(state.products.filter(p=>!p.archived).map(p=>p.category).filter(Boolean))].sort();
+ let start=accountPeriodStart(),end=shift(periodShift(start,1,accountPeriod),-1);
+ let controls=accountTab==='forecast'?'<div class="account-controls"><div class="period-switch">'+['Week','Month'].map(p=>btn(p==='Week'?'Weekly':'Monthly','accountPeriod',p,accountPeriod===p?'primary':'quiet')).join('')+'</div>'+btn('Previous','accountOffset',Number(accountOffset)-1,'quiet')+'<b>'+datefmt(start)+' – '+datefmt(end)+'</b>'+btn('Next','accountOffset',Number(accountOffset)+1,'quiet')+'</div>':'';
+ return '<div class="account-section-head"><div><h2>'+esc(accountTab==='forecast'?'Order forecast':'Products & costs')+'</h2><p class="muted">'+(accountTab==='forecast'?'Estimated quantities for the selected period.':'Customer-specific prices and latest batch costs in GBP.')+'</p></div>'+controls+'</div>'+
+ '<div class="account-controls"><input id="accountSearch" aria-label="Search products" placeholder="Search product or ID" value="'+esc(accountQuery)+'"><select id="accountCategory" aria-label="Product category"><option value="all">All categories</option>'+cats.map(c=>'<option '+(c===accountCategory?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>'+
+ '<p class="account-hint">Product ID and name stay fixed when scrolling sideways.</p><div id="accountProductResults">'+accountProductRows()+'</div>'+
+ (accountTab==='forecast'?'<p class="notice">Estimates sum expected orders in the selected period. Overdue demand is counted once in the current period. Confirm with the customer.</p>':'');
+}
 function customersView(){
- let c=by(state.customers,customer),fs=state.forecasts.filter(f=>f.customer===customer),inv=state.invoices.filter(i=>i.customer===customer);
- let selector='<div class="filters"><label class="fieldlabel">Open customer<select id="customerSelect">'+state.customers.filter(x=>!x.archived).map(x=>'<option value="'+x.id+'" '+(x.id===customer?'selected':'')+'>'+esc('#'+x.id+' · '+x.name)+'</option>').join('')+'</select></label></div>';
- let prices=state.products.map(p=>{let r=state.prices.find(r=>r.customer===customer&&r.product===p.id),v=priceFor(r,p.cost);return [esc(p.id+' · '+p.name),gb(p.cost),r?esc(r.method==='fixed'?'Fixed':r.method+' '+(r.value/100)+'%'):'—',v===null?'Set price':gb(v),v===null?'—':gb(v-p.cost),btn('Edit','price',p.id)]});
- let accountActions=c?btn('Edit customer','editMaster','customers:'+c.id)+
-  btn('Archive customer','manageAction',JSON.stringify({kind:'customers',id:c.id,action:'archive'}))+
-  btn('Delete customer','manageAction',JSON.stringify({kind:'customers',id:c.id,action:'delete'}),'danger'):'';
- return heading('Customer accounts','Individual pricing, balances and repeat ordering patterns.',btn('Add customer','master','customers','primary')+accountActions)+
- '<section class="recordtoolbar" aria-label="Select customer">'+selector+'<p class="muted small">'+(c?.phone?'Phone '+esc(c.phone):'No phone recorded')+'</p></section>'+
- metrics([['Account',c?.name||'—','Selected customer'],['Invoiced',gb(sum(inv,'total')),'Including applicable VAT'],['Outstanding',gb(sum(inv,'balance')),'Across open invoices'],['Follow-ups',fs.filter(f=>['Overdue','Due soon','Due now'].includes(f.state)).length,'Due or approaching']])+
- panel('Individual product prices',table(['Product','Latest unit cost','Pricing rule','Suggested price','Unit profit',''],prices),'Customer pricing')+
- panel('Product frequency',forecastTable(fs),'Order patterns',btn('Log order history','history',customer))+
- panel('Order history',table(['Date','Product','Quantity','Source',''],state.history.filter(h=>h.customer===customer).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).map(h=>[datefmt(h.date),esc(nameP(h.product)),h.qty,h.source.startsWith('order:')?'Sales order':'Historical',h.source.startsWith('order:')?'—':'<div class="actions">'+btn('Correct','correctHistory',h.id)+btn('Delete','deleteHistory',h.id)+'</div>'])),'Customer activity')+
- panel('Customer invoices',invoiceTable(inv),'Account ledger');
+ let c=by(state.customers,customer),inv=state.invoices.filter(i=>i.customer===customer),fs=state.forecasts.filter(f=>f.customer===customer);
+ let register=panel('Customer register','<div class="account-controls"><input id="registerSearch" aria-label="Search customers" placeholder="Search name, phone or email" value="'+esc(registerQuery)+'"><select id="registerBalance" aria-label="Balance filter"><option value="all">All customers</option><option value="due" '+(registerBalance==='due'?'selected':'')+'>Outstanding</option><option value="clear" '+(registerBalance==='clear'?'selected':'')+'>Fully paid</option></select></div><p class="account-hint">Select a row to open the customer. The customer column stays fixed.</p><div id="customerRegister">'+customerRegister()+'</div>','Customer list',btn('Add customer','master','customers','primary'));
+ if(!c)return heading('Customers','Customer accounts')+register;
+ let hero='<section class="customer-hero"><div><div class="eyebrow">Selected customer</div><h2>'+esc(c.name)+'</h2><p>'+esc(c.phone||'No phone recorded')+' · '+c.terms+' day terms</p></div>'+btn('Edit customer','editMaster','customers:'+c.id,'customer-edit')+'</section>';
+ let tabs='<nav class="account-tabs" aria-label="Customer account tabs">'+accountTabs.map(([id,label])=>btn(label,'accountTab',id,accountTab===id?'active':'')).join('')+'</nav>';
+ let content='';
+ if(accountTab==='forecast'||accountTab==='prices')content=accountProducts();
+ if(accountTab==='history')content='<div class="account-section-head"><div><h2>Order history</h2><p class="muted">Recorded orders for this customer.</p></div>'+btn('Log order history','history',customer,'primary')+'</div>'+customerTable(['Date','Product ID','Product','Quantity','Source','Action'],state.history.filter(h=>h.customer===customer).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).map(h=>cells(datefmt(h.date),esc(h.product),esc(nameP(h.product)),h.qty,h.source.startsWith('order:')?'Sales order':'Historical',h.source.startsWith('order:')?'—':btn('Correct','correctHistory',h.id,'quiet'))));
+ if(accountTab==='invoices')content='<div class="account-section-head"><div><h2>Invoices & payments</h2><p class="muted">Outstanding '+gb(sum(inv,'balance'))+'</p></div></div>'+customerTable(['Invoice','Date','Due date','Total','Paid','Balance','Previous due','Status','Action'],inv.slice().sort((a,b)=>b.id-a.id).map(i=>cells('INV-'+String(i.id).padStart(5,'0'),datefmt(i.date),datefmt(i.due),gb(i.total),gb(i.paid),gb(i.balance),gb(i.previousDue),chip(i.state),'<div class="actions"><a class="button" href="/api/invoices/'+i.id+'/pdf">PDF</a>'+(i.balance>0?btn('Record payment','customerPayment',i.id,'quiet'):'')+'</div>')));
+ if(accountTab==='details')content='<div class="account-section-head"><div><h2>Customer details</h2><p class="muted">Account information · read only</p></div></div>'+customerTable(['Field','Value'],[['Business name',c.name],['Phone number',c.phone],['Email',c.email],['Billing address',c.address],['Payment terms',c.terms+' days']].map(([k,v])=>cells('<b>'+esc(k)+'</b>',esc(v||'—'))));
+ return heading('Customers','Customer accounts, pricing and order activity.')+register+hero+'<section class="customer-account">'+tabs+'<div class="account-content">'+content+'</div></section>';
 }
 function priceFor(r,cost,hasCost=!!cost){if(!r||(!hasCost&&r.method!=='fixed'))return null;return r.method==='fixed'?r.value:r.method==='markup'?Math.round(cost*(10000+r.value)/10000):Math.round(cost*10000/(10000-r.value))}
 function productsView(){let arr=state.products.filter(p=>(p.id+' '+p.name+' '+p.category).toLowerCase().includes(search.toLowerCase()));return heading('Product catalogue','Products, units and stock thresholds.',btn('Add product','master','products','primary')+btn('Record incoming batch','incomingBatch'))+panel('Products',searchBox('Search products')+table(['ID','Product','Category','Unit','Available','Incoming','Latest cost',''],arr.map(p=>[esc(p.id),esc(p.name),esc(p.category),esc(p.unit),p.available,p.incoming,gb(p.cost),'<div class="actions">'+btn('Edit','editMaster','products:'+p.id)+btn('Incoming batch','incomingBatch',p.id)+'</div>'])))}
@@ -558,14 +589,18 @@ document.addEventListener('click',async e=>{
  let a=b.dataset.action,id=b.dataset.id||'';
  try{
  switch(a){
- case 'navigate':if($('dialog').open)$('dialog').close();page=id;search='';render();if(id==='Quality')await loadQuality();window.scrollTo(0,0);break;
+ case 'navigate':if(!['Overview','Customers'].includes(id))break;if($('dialog').open)$('dialog').close();page=id;search='';render();window.scrollTo(0,0);break;
+ case 'accountTab':if(accountTabs.some(t=>t[0]===id)){accountTab=id;accountQuery='';accountCategory='all';render()}break;
+ case 'accountPeriod':accountPeriod=id;accountOffset=0;render();break;
+ case 'accountOffset':accountOffset=Number(id);render();break;
+ case 'customerPayment':paymentForm('customer:'+id);break;
  case 'previewImport':await previewSetup();break;
  case 'commitImport':commitSetup();break;
  case 'runQuality':await loadQuality();toast('Local checks completed');break;
  case 'qualityReview':qualityReview(id);break;
  case 'camera':$('cameraUpload').click();break;
  case 'expandTable':{let wrap=b.closest('.tablewrap');wrap.querySelectorAll('tr[hidden]').forEach(r=>r.hidden=false);b.remove();break}
- case 'openCustomer':customer=Number(id);page='Customers';search='';render();window.scrollTo(0,0);break;
+ case 'openCustomer':customer=Number(id);page='Customers';search='';accountTab='forecast';accountQuery='';accountCategory='all';accountOffset=0;render();break;
  case 'close':$('dialog').close();break;
  case 'logout':await api('auth/logout',{});location.reload();break;
  case 'manageAction':manageAction(id);break;
@@ -609,6 +644,8 @@ document.addEventListener('click',async e=>{
  }catch(err){toast(err.message)}
 });
 document.addEventListener('change',e=>{
+ if(e.target.id==='accountCategory'){accountCategory=e.target.value;$('accountProductResults').innerHTML=accountProductRows()}
+ if(e.target.id==='registerBalance'){registerBalance=e.target.value;$('customerRegister').innerHTML=customerRegister()}
  if(e.target.id==='cameraUpload'&&e.target.files[0]){extractFile(e.target.files[0]).catch(err=>toast(err.message))}
  if(e.target.id==='manageKind'){manageKind=e.target.value;render()}
  if(e.target.id==='manageFilter'){manageFilter=e.target.value;render()}
@@ -625,6 +662,8 @@ document.addEventListener('change',e=>{
 });
 let searchTimer;
 document.addEventListener('input',e=>{
+ if(e.target.id==='accountSearch'){accountQuery=e.target.value;$('accountProductResults').innerHTML=accountProductRows()}
+ if(e.target.id==='registerSearch'){registerQuery=e.target.value;$('customerRegister').innerHTML=customerRegister()}
  if(e.target.closest('.po-line')){
   if(e.target.name==='product'){let el=e.target.closest('.po-line');el.querySelector('[name=unit]').value=pounds(supplierCost(e.target.value,$('modalform').elements.supplier.value))}
   updatePoTotal();
@@ -643,4 +682,5 @@ window.addEventListener('resize',()=>{
  updateTableHints();
  document.querySelectorAll('.navgroup[open]').forEach(positionMobileDropdown);
 });
+
 
