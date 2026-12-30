@@ -257,3 +257,12 @@ dialog{border:1px solid var(--line);border-radius:20px;background:var(--white);c
  .account-products th:nth-child(2),.account-products td:nth-child(2){left:76px;width:140px;min-width:140px}
  .customer-register th:first-child,.customer-register td:first-child{width:155px;min-width:155px}
 }
+
+/* Keep sticky offsets equal to the rendered column widths in both tables. */
+.account-table.customer-register{width:1025px;min-width:1025px}
+.account-table.account-products{width:1175px;min-width:1175px}
+.account-table.account-products:has(th:nth-child(9)){width:1300px;min-width:1300px}
+@media(max-width:700px){
+ .account-table.account-products{width:1091px;min-width:1091px}
+ .account-table.account-products:has(th:nth-child(9)){width:1216px;min-width:1216px}
+}
